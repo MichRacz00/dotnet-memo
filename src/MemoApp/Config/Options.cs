@@ -43,7 +43,7 @@ public sealed class UploadOptions
 {
     public const string Section = "Upload";
 
-    [Range(1, int.MaxValue)] public long MaxRequestSizeBytes { get; set; } = 10L * 1024 * 1024;
+    [Range(1, int.MaxValue)] public long MaxRequestSizeBytes { get; set; } = 1024 * 1024;
 }
 
 public static class OptionsExtensions

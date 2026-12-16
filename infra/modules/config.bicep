@@ -76,7 +76,7 @@ resource kvMaxRequestSize 'Microsoft.AppConfiguration/configurationStores/keyVal
   parent: appConfig
   name: 'Upload:MaxRequestSizeBytes'
   properties: {
-    value: '10485760'
+    value: '1048576'
     contentType: 'text/plain'
   }
 }
