@@ -1,8 +1,15 @@
-FROM eclipse-temurin:17-jre-alpine
-COPY target/memo-0.0.1-SNAPSHOT.jar memo-server.jar
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY MemoApp.slnx ./
+COPY src/MemoApp/MemoApp.csproj src/MemoApp/
+RUN dotnet restore src/MemoApp/MemoApp.csproj
+COPY src/ src/
+RUN dotnet publish src/MemoApp/MemoApp.csproj -c Release -o /app --no-restore
 
-ENV SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE=10MB
-ENV SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE=10MB
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine
+WORKDIR /app
+COPY --from=build /app .
 
-ENTRYPOINT ["java","-jar","/memo-server.jar"]
-EXPOSE 808
+ENV ASPNETCORE_URLS=http://+:8080
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "MemoApp.dll"]

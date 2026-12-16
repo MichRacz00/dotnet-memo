@@ -15,21 +15,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
         with:
-          java-version: '17'
-          distribution: 'temurin'
+          dotnet-version: '10.0.x'
 
-      - name: Cache Maven packages
-        uses: actions/cache@v4
-        with:
-          path: ~/.m2
-          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
-          restore-keys: ${{ runner.os }}-m2
+      - name: Restore
+        run: dotnet restore MemoApp.slnx
 
-      - name: Build with Maven (including tests)
-        run: mvn clean package -DskipTests
+      - name: Build
+        run: dotnet build MemoApp.slnx --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test MemoApp.slnx --configuration Release --no-build
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3

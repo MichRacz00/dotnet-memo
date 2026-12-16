@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MemoApp/MemoApp.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MemoApp.Tests/MemoApp.Tests.csproj" />
+  </Folder>
+</Solution>

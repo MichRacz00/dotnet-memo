@@ -23,7 +23,7 @@ This job consumes the outputs from the prerequisites and executes **Bicep** temp
 *   **Base Infra:** Deploys Key Vault and App Configuration.
 *   **Database:** Deploys Cosmos DB and saves the Master Key directly to Key Vault.
 *   **Storage:** Deploys Blob Storage.
-*   **Application:** Deploys the Spring Boot Container App with **System-Assigned Managed Identity**.
+*   **Application:** Deploys the ASP.NET Core (.NET 10) Container App with **System-Assigned Managed Identity**.
 *   **RBAC:** Assigns granular permissions (Data Reader, Secrets User) to the Managed Identity.
 *   **Post-Config:** Dynamically updates the App Registration with the new Container App URL (`redirect_uri`) and configures it for Personal Microsoft Accounts.
 
@@ -60,3 +60,16 @@ This job consumes the outputs from the prerequisites and executes **Bicep** temp
 *   `modules/storage.bicep`: Storage Account & Blob Service.
 *   `modules/app.bicep`: Container App & Environment variables.
 *   `modules/permissions.bicep`: RBAC Role Assignments (using stable UUID generation).
+
+## Application (.NET 10)
+
+ASP.NET Core minimal-API app in `src/MemoApp` (static front-end in `src/MemoApp/wwwroot`), tests in `tests/MemoApp.Tests`.
+
+```
+dotnet build MemoApp.slnx
+dotnet test MemoApp.slnx
+dotnet run --project src/MemoApp   # needs AZURE_APP_CONFIG_ENDPOINT and ENVIRONMENT (env vars or a local .env file) and `az login`
+docker build -t memo .
+```
+
+At startup the app loads settings from **Azure App Configuration** (keys without a label, overridden by the `ENVIRONMENT` label; Key Vault references are resolved). Existing key names such as `spring.cloud.azure.active-directory.credential.client-id` and `database.endpoint` are kept, so the Bicep templates are unchanged. Sign-in uses Entra ID OpenID Connect (callback `/login/oauth2/code`).
