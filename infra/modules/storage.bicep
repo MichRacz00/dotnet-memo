@@ -32,22 +32,12 @@ resource appConfig 'Microsoft.AppConfiguration/configurationStores@2023-03-01' e
   name: appConfigName
 }
 
-// Save the Endpoint (Standard Spring Cloud Azure key)
+// Save the blob endpoint used by the app
 resource kvStorageEndpoint 'Microsoft.AppConfiguration/configurationStores/keyValues@2023-03-01' = {
   parent: appConfig
-  name: 'spring.cloud.azure.storage.blob.endpoint$${environment}'
+  name: 'Storage:BlobEndpoint$${environment}'
   properties: {
     value: storage.properties.primaryEndpoints.blob
-    contentType: 'text/plain'
-  }
-}
-
-// Save the Account Name (Optional, but good for completeness)
-resource kvStorageAccountName 'Microsoft.AppConfiguration/configurationStores/keyValues@2023-03-01' = {
-  parent: appConfig
-  name: 'spring.cloud.azure.storage.blob.account-name$${environment}'
-  properties: {
-    value: storage.name
     contentType: 'text/plain'
   }
 }

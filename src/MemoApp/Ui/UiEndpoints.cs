@@ -1,5 +1,7 @@
 using System.Security.Claims;
-using Azure.Identity;
+using Azure.Core;
+using MemoApp.Config;
+using Microsoft.Extensions.Options;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Azure.Storage.Sas;
@@ -18,12 +20,10 @@ public class BlobBackgroundStore : IBackgroundStore
     private readonly BlobServiceClient _service;
     private readonly BlobContainerClient _container;
 
-    public BlobBackgroundStore(IConfiguration configuration)
+    public BlobBackgroundStore(IOptions<StorageOptions> options, TokenCredential credential)
     {
-        var endpoint = configuration["spring.cloud.azure.storage.blob.endpoint"]
-            ?? throw new InvalidOperationException("Missing configuration: spring.cloud.azure.storage.blob.endpoint");
-        _service = new BlobServiceClient(new Uri(endpoint), new DefaultAzureCredential());
-        _container = _service.GetBlobContainerClient("backgrounds");
+        _service = new BlobServiceClient(new Uri(options.Value.BlobEndpoint), credential);
+        _container = _service.GetBlobContainerClient(options.Value.BackgroundsContainer);
         _container.CreateIfNotExists();
     }
 

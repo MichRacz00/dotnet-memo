@@ -90,7 +90,7 @@ resource app 'Microsoft.App/containerApps@2023-05-01' = {
 // Save App Specific Config
 resource kvRedirectUri 'Microsoft.AppConfiguration/configurationStores/keyValues@2023-03-01' = {
   parent: appConfig
-  name: 'spring.cloud.azure.active-directory.post-logout-redirect-uri$${environment}'
+  name: 'AzureAd:PostLogoutRedirectUri$${environment}'
   properties: {
     value: 'https://${app.properties.configuration.ingress.fqdn}'
     contentType: 'text/plain'

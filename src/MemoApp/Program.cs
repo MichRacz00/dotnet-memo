@@ -1,4 +1,5 @@
-using System.Text.RegularExpressions;
+using Azure.Core;
+using Azure.Identity;
 using MemoApp.Config;
 using MemoApp.Memos;
 using MemoApp.Security;
@@ -14,18 +15,29 @@ if (!isTesting)
 {
     // Added last so App Configuration values take precedence over other sources.
     ((IConfigurationBuilder)builder.Configuration).Add(new AzureAppConfigSource());
-    builder.AddEntraAuthentication();
-    builder.Services.AddSingleton<Database>();
-    builder.Services.AddSingleton<IMemoRepository, CosmosMemoRepository>();
-    builder.Services.AddSingleton<IBackgroundStore, BlobBackgroundStore>();
 }
 
-builder.Services.AddAuthorization();
+var services = builder.Services;
+services.AddAuthorization();
+services.AddValidatedOptions<UploadOptions>(UploadOptions.Section);
 
-var maxUploadBytes = ParseSize(builder.Configuration["spring.servlet.multipart.max-request-size"]) ?? 10L * 1024 * 1024;
+if (!isTesting)
+{
+    services.AddEntraAuthentication();
+    services.AddValidatedOptions<KeyVaultOptions>(KeyVaultOptions.Section);
+    services.AddValidatedOptions<CosmosOptions>(CosmosOptions.Section);
+    services.AddValidatedOptions<StorageOptions>(StorageOptions.Section);
+    services.AddSingleton<TokenCredential, DefaultAzureCredential>();
+    services.AddSingleton<Database>();
+    services.AddSingleton<IMemoRepository, CosmosMemoRepository>();
+    services.AddSingleton<IBackgroundStore, BlobBackgroundStore>();
+}
+
+var maxUploadBytes = builder.Configuration.GetSection(UploadOptions.Section).Get<UploadOptions>()?.MaxRequestSizeBytes
+    ?? new UploadOptions().MaxRequestSizeBytes;
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = maxUploadBytes);
-builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = maxUploadBytes);
-builder.Services.Configure<ForwardedHeadersOptions>(o =>
+services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = maxUploadBytes);
+services.Configure<ForwardedHeadersOptions>(o =>
 {
     // TLS terminates at the Container Apps ingress.
     o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
@@ -37,7 +49,7 @@ var app = builder.Build();
 
 if (!isTesting)
 {
-    // Fail fast on startup, like eager bean creation.
+    // Fail fast on startup (options validation runs via ValidateOnStart; clients connect eagerly).
     app.Services.GetRequiredService<IMemoRepository>();
     app.Services.GetRequiredService<IBackgroundStore>();
 }
@@ -50,7 +62,7 @@ app.UseAuthorization();
 
 app.MapGet("/", () => Page(app.Environment, "index.html"));
 app.MapGet("/dashboard", () => Page(app.Environment, "dashboard/dashboard.html")).RequireAuthorization();
-if (!isTesting) app.MapAuthEndpoints(app.Configuration);
+if (!isTesting) app.MapAuthEndpoints();
 app.MapMemoEndpoints();
 app.MapUiEndpoints();
 
@@ -60,20 +72,6 @@ static IResult Page(IWebHostEnvironment env, string path)
 {
     var file = env.WebRootFileProvider.GetFileInfo(path);
     return file.Exists ? Results.Stream(file.CreateReadStream(), "text/html") : Results.NotFound();
-}
-
-static long? ParseSize(string? value)
-{
-    var m = Regex.Match(value ?? "", @"^\s*(\d+)\s*(KB|MB|GB)?\s*$", RegexOptions.IgnoreCase);
-    if (!m.Success) return null;
-    var n = long.Parse(m.Groups[1].Value);
-    return m.Groups[2].Value.ToUpperInvariant() switch
-    {
-        "KB" => n * 1024,
-        "MB" => n * 1024 * 1024,
-        "GB" => n * 1024 * 1024 * 1024,
-        _ => n
-    };
 }
 
 public partial class Program;

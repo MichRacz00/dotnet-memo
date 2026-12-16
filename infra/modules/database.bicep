@@ -47,7 +47,7 @@ resource cosmosContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/con
 
 resource kvCosmosDbName 'Microsoft.AppConfiguration/configurationStores/keyValues@2023-03-01' = {
   parent: appConfig
-  name: 'spring.cloud.azure.cosmos.database$${environment}'
+  name: 'Cosmos:Database$${environment}'
   properties: {
     value: cosmosDb.name
     contentType: 'text/plain'
@@ -56,7 +56,7 @@ resource kvCosmosDbName 'Microsoft.AppConfiguration/configurationStores/keyValue
 
 resource kvCosmosEndpoint 'Microsoft.AppConfiguration/configurationStores/keyValues@2023-03-01' = {
   parent: appConfig
-  name: 'spring.cloud.azure.cosmos.endpoint$${environment}'
+  name: 'Cosmos:Endpoint$${environment}'
   properties: {
     value: cosmosAccount.properties.documentEndpoint
     contentType: 'text/plain'
@@ -78,11 +78,3 @@ resource appConfig 'Microsoft.AppConfiguration/configurationStores@2023-03-01' e
   name: appConfigName
 }
 
-resource kvDatabaseEndpoint 'Microsoft.AppConfiguration/configurationStores/keyValues@2023-03-01' = {
-  parent: appConfig
-  name: 'database.endpoint$${environment}'
-  properties: {
-    value: cosmosAccount.properties.documentEndpoint
-    contentType: 'text/plain'
-  }
-}

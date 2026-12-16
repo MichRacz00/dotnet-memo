@@ -1,9 +1,11 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Azure.Identity;
+using Azure.Core;
 using Azure.Security.KeyVault.Secrets;
+using MemoApp.Config;
 using Microsoft.Azure.Cosmos;
+using Microsoft.Extensions.Options;
 
 namespace MemoApp.Memos;
 
@@ -27,26 +29,22 @@ public class Database
 
     public CosmosClient CosmosClient { get; }
 
-    public Database(IConfiguration configuration)
+    public Database(IOptions<KeyVaultOptions> keyVault, IOptions<CosmosOptions> cosmos, TokenCredential credential)
     {
-        var keyVaultEndpoint = configuration["keyvault.endpoint"]
-            ?? throw new InvalidOperationException("Missing configuration: keyvault.endpoint");
-        var databaseEndpoint = configuration["database.endpoint"]
-            ?? throw new InvalidOperationException("Missing configuration: database.endpoint");
+        var secretClient = new SecretClient(new Uri(keyVault.Value.Endpoint), credential);
+        var key = secretClient.GetSecret(cosmos.Value.KeySecretName).Value.Value;
 
-        var secretClient = new SecretClient(new Uri(keyVaultEndpoint), new DefaultAzureCredential());
-        var key = secretClient.GetSecret("database-key").Value.Value;
-
-        CosmosClient = new CosmosClient(databaseEndpoint, key, new CosmosClientOptions
+        CosmosClient = new CosmosClient(cosmos.Value.Endpoint, key, new CosmosClientOptions
         {
             UseSystemTextJsonSerializerWithOptions = JsonOptions
         });
     }
 }
 
-public class CosmosMemoRepository(Database database) : IMemoRepository
+public class CosmosMemoRepository(Database database, IOptions<CosmosOptions> options) : IMemoRepository
 {
-    private readonly Container _container = database.CosmosClient.GetDatabase("memo").GetContainer("memo-cards");
+    private readonly Container _container =
+        database.CosmosClient.GetDatabase(options.Value.Database).GetContainer(options.Value.Container);
 
     public async Task<List<Memo>> GetAllAsync(string userId)
     {
