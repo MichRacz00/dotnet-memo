@@ -103,8 +103,8 @@ newNoteButton.addEventListener("click", async () => {
     const newMemo = {
         title: titleInput.value,
         content: contentInput.value,
-        x: window.innerWidth / 2,
-        y: window.innerHeight / 2,
+        x: Math.round(window.innerWidth / 2),
+        y: Math.round(window.innerHeight / 2),
         type: currentNoteType
     };
 
