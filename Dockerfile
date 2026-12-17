@@ -4,7 +4,7 @@ COPY MemoApp.slnx ./
 COPY src/MemoApp/MemoApp.csproj src/MemoApp/
 RUN dotnet restore src/MemoApp/MemoApp.csproj
 COPY src/ src/
-RUN dotnet publish src/MemoApp/MemoApp.csproj -c Release -o /app --no-restore
+RUN dotnet publish src/MemoApp/MemoApp.csproj -c Release -o /app
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine
 WORKDIR /app
