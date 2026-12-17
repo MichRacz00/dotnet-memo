@@ -28,8 +28,6 @@ jobs:
       name: ${{ github.ref == 'refs/heads/main' && 'production' || 'development' }}
     runs-on: ubuntu-latest
     outputs:
-      ad_client_id: ${{ steps.output-vars.outputs.ad_client_id }}
-      ad_client_secret: ${{ steps.output-vars.outputs.ad_client_secret }}
       docker_image: ${{ steps.docker.outputs.docker_image }}
 
     steps:
@@ -95,61 +93,6 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Check App Registration
-        id: check-app
-        run: |
-          APP_ID=$(az ad app list --display-name "${{ env.APP_NAME }}-${{ steps.set_env.outputs.tag }}" --query "[0].appId" -o tsv)
-          echo "app_id=$APP_ID" >> $GITHUB_OUTPUT
-
-      - name: Create App Registration
-        id: create-app
-        if: steps.check-app.outputs.app_id == ''
-        run: |
-          echo "Creating new App Registration: ${{ env.APP_NAME }}-${{ steps.set_env.outputs.tag }}"
-          NEW_APP_ID=$(az ad app create --display-name "${{ env.APP_NAME }}-${{ steps.set_env.outputs.tag }}" --query appId -o tsv)
-          echo "app_id=$NEW_APP_ID" >> $GITHUB_OUTPUT
-
-      - name: Generate New Secret
-        id: gen-secret
-        run: |
-          # Determine which App ID to use (Existing or Newly Created)
-          FINAL_APP_ID="${{ steps.check-app.outputs.app_id }}"
-          if [ -z "$FINAL_APP_ID" ]; then FINAL_APP_ID="${{ steps.create-app.outputs.app_id }}"; fi
-          
-          echo "Generating new secret for App ID: $FINAL_APP_ID"
-          for i in {1..5}; do
-            echo "Attempt $i..."
-            NEW_SECRET=$(az ad app credential reset --id $FINAL_APP_ID --query password -o tsv) && break || sleep 10
-          done
-          
-          if [ -z "$NEW_SECRET" ]; then
-             echo "::error::Failed to generate secret after 5 attempts."
-             exit 1
-          fi
-          
-          echo "ad_client_secret=$NEW_SECRET" >> $GITHUB_OUTPUT
-
-      - name: Set Output Variables
-        id: output-vars
-        run: |
-          if [ -n "${{ steps.check-app.outputs.app_id }}" ]; then
-            echo "ad_client_id=${{ steps.check-app.outputs.app_id }}" >> $GITHUB_OUTPUT
-          else
-            echo "ad_client_id=${{ steps.create-app.outputs.app_id }}" >> $GITHUB_OUTPUT
-          fi
-          
-          if [ "${{ steps.fetch-secret.outputs.found }}" == "true" ]; then
-            echo "Fetched secret from keyvault."
-            SECRET="${{ steps.fetch-secret.outputs.ad_client_secret }}"
-          else
-            echo "Detected newly generated secret."
-            SECRET="${{ steps.gen-secret.outputs.ad_client_secret }}"
-          fi
-          
-          # Secrets passed between jobs must be encoded
-          ENCODED_SECRET=$(echo -n "$SECRET" | base64 -w 0)
-          echo "ad_client_secret=$ENCODED_SECRET" >> $GITHUB_OUTPUT
-
   deploy-infrastructure:
     environment:
       name: ${{ github.ref == 'refs/heads/main' && 'production' || 'development' }}
@@ -181,20 +124,18 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Decode Secret
-        id: decode
+      # The Entra app registration lives in a separate (personal) tenant and is created manually.
+      - name: Validate App Registration Secrets
+        env:
+          APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
+          APP_CLIENT_SECRET: ${{ secrets.APP_CLIENT_SECRET }}
         run: |
-          ENCODED="${{ needs.prerequisites.outputs.ad_client_secret }}"
-          DECODED=$(echo "$ENCODED" | base64 --decode)
-          
-          if [ -z "$DECODED" ]; then
-            echo "::error::Secret failed to decode or is empty! Stopping workflow."
-            exit 1
-          else
-            echo "Decoded secret"
-          fi
-          
-          echo "ad_client_secret=$DECODED" >> $GITHUB_OUTPUT
+          for NAME in APP_CLIENT_ID APP_CLIENT_SECRET; do
+            if [ -z "${!NAME}" ]; then
+              echo "::error::Missing GitHub environment secret $NAME for environment '${{ steps.set_env.outputs.tag }}'. See the README (Entra app registration setup)."
+              exit 1
+            fi
+          done
 
       - name: Deploy Infrastructure (Bicep)
         id: deploy
@@ -209,52 +150,22 @@ jobs:
             environment=${{ steps.set_env.outputs.tag }}
             appName=${{ env.APP_NAME }}
             containerImage=${{ needs.prerequisites.outputs.docker_image }}
-            adClientId=${{ needs.prerequisites.outputs.ad_client_id }}
-            adClientSecret=${{ steps.decode.outputs.ad_client_secret }}
+            adClientId=${{ secrets.APP_CLIENT_ID }}
+            adClientSecret=${{ secrets.APP_CLIENT_SECRET }}
           failOnStdErr: false
 
-      - name: Configure App Registration
-        id: config-app
+      - name: Show Redirect URIs for App Registration
+        env:
+          BASE_URI: ${{ steps.deploy.outputs.redirectUri }}
         run: |
-          FINAL_APP_ID="${{ needs.prerequisites.outputs.ad_client_id }}"
-          APP_OBJECT_ID=""
-          
-          for i in {1..5}; do
-            echo "Attempt $i to get Object ID for AppID: $FINAL_APP_ID..."
-            # Use --filter as it's more robust for Service Principals
-            APP_OBJECT_ID=$(az ad app list --filter "appId eq '$FINAL_APP_ID'" --query "[0].id" -o tsv 2>/dev/null)
-          
-            if [ -n "$APP_OBJECT_ID" ]; then
-              echo "Found Object ID: $APP_OBJECT_ID"
-              break
-            fi
-          
-            echo "Object ID not found yet. Sleeping 10s..."
-            sleep 10
-          done
-          
-          if [ -z "$APP_OBJECT_ID" ]; then
-            echo "::error::Failed to resolve App Object ID for AppID: $FINAL_APP_ID"
-            exit 1
-          fi
-          
-          BASE_URI="${{ steps.deploy.outputs.redirectUri }}"
-          REDIRECT_URI="$BASE_URI/login/oauth2/code"
-          
-          echo $REDIRECT_URI
-          
-          az rest --method PATCH \
-            --uri "https://graph.microsoft.com/v1.0/applications/$APP_OBJECT_ID" \
-            --headers "Content-Type=application/json" \
-            --body "{
-                \"signInAudience\":\"AzureADandPersonalMicrosoftAccount\",
-                \"api\":{\"requestedAccessTokenVersion\":2},
-                \"web\": {
-                  \"redirectUris\": [\"$BASE_URI\", \"$REDIRECT_URI\"]
-                }
-            }"
-          
-          echo "App Registration configured successfully."
+          {
+            echo "### Entra app registration redirect URIs"
+            echo "Add these as **Web** redirect URIs on the app registration in the personal tenant:"
+            echo ""
+            echo "- \`$BASE_URI\`"
+            echo "- \`$BASE_URI/login/oauth2/code\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Redirect URI: $BASE_URI/login/oauth2/code"
 
   restart-container:
     environment:
