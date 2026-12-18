@@ -193,6 +193,14 @@ public class EndpointTests : IClassFixture<TestAppFactory>
     }
 
     [Fact]
+    public async Task DefaultBackgroundImage_IsServed()
+    {
+        var response = await _factory.CreateClient().GetAsync("/images/default-background.png");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("image/png", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
     public async Task Background_EmptyFileIsRejected()
     {
         using var form = new MultipartFormDataContent { { new ByteArrayContent([]), "image", "bg.png" } };

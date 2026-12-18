@@ -4,6 +4,11 @@ html, body {
     margin: 0;
 }
 
+/* Default whiteboard background; a user's custom background overrides it inline. */
+body {
+    background: #f4f6f8 url('/images/default-background.png') center / cover no-repeat fixed;
+}
+
 /* ---------- Centered dashboard content ---------- */
 .center-container {
     display: flex;
