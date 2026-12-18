@@ -1,5 +1,5 @@
 
-## đźš€ Infrastructure Provisioning
+## Ä‘ĹşĹˇâ‚¬ Infrastructure Provisioning
 
 [![Provision Azure Infrastructure](https://github.com/MichRacz00/spring-memo/actions/workflows/create-azure-resources.yml/badge.svg)](https://github.com/MichRacz00/spring-memo/actions/workflows/create-azure-resources.yml)
 
@@ -35,10 +35,12 @@ This job selects the app registration mode (automatic via the `ENTRA_*` variable
 1.  **Prerequisites:**
     *   **Configure OIDC Federation:** Connect GitHub Actions to Azure without client secrets.
         *   Follow the [Azure OIDC Setup Guide](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure?tabs=azure-portal%2Clinux#create-an-azure-active-directory-application-and-service-principal).
-    *   **Add Repository Secrets:**
-        *   `AZURE_CLIENT_ID` (The Application ID of your GitHub Service Principal)
-        *   `AZURE_TENANT_ID`
+    *   **Add GitHub variables (corporate Azure subscription identity, `AZURE_*`):** repository or environment level, e.g. `gh variable set AZURE_AUTOMATION_CLIENT_ID --body "<id>"`
+        *   `AZURE_AUTOMATION_CLIENT_ID` (The Application ID of the `github-deploy` managed identity / service principal)
+        *   `AZURE_TENANT_ID` (corporate tenant)
         *   `AZURE_SUBSCRIPTION_ID`
+
+        For backward compatibility the workflows fall back to secrets named `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID` if the variables are empty. The personal-tenant `ENTRA_*` variables below are separate and unrelated to these.
     *   **Required Permissions (Crucial):**
         The Service Principal used by GitHub Actions must have the following permissions to run the self-healing scripts:
         1.  **Subscription:** `Contributor` (To create Resource Groups and resources).
@@ -106,7 +108,7 @@ gh variable set ENTRA_TENANT_ID --body "<personal-tenant-id>"
 gh variable set ENTRA_AUTOMATION_CLIENT_ID --body "<automation-app-client-id>"
 ```
 
-(plus the existing `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` for the corporate Azure login).
+(plus the `AZURE_AUTOMATION_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` variables for the corporate Azure login: `AZURE_*` = corporate subscription, `ENTRA_*` = personal tenant).
 
 #### Fallback: manual app registration
 

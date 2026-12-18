@@ -54,9 +54,9 @@ jobs:
       - name: Azure Login
         uses: azure/login@v2
         with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ vars.AZURE_AUTOMATION_CLIENT_ID || secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID || secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID || secrets.AZURE_SUBSCRIPTION_ID }}
 
       - name: Get Docker Image Name
         id: docker
@@ -80,7 +80,7 @@ jobs:
           DELETED_NAME=$(az keyvault list-deleted --resource-type vault --query "[?starts_with(name, 'kv-${{ env.APP_NAME }}')].name" -o tsv | head -n 1)
           
           if [ -n "$DELETED_NAME" ]; then
-            echo "âš ď¸Ź Found soft-deleted Key Vault: $DELETED_NAME"
+            echo "Ă˘ĹˇÂ ÄŹÂ¸Ĺą Found soft-deleted Key Vault: $DELETED_NAME"
             echo "Purging vault to allow fresh creation..."
             az keyvault purge --name $DELETED_NAME --location ${{ env.LOCATION }}
             echo "Waiting for purge to complete..."
@@ -94,9 +94,9 @@ jobs:
         uses: azure/login@v2
         if: steps.purge-kv.outputs.purged == 'true'
         with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ vars.AZURE_AUTOMATION_CLIENT_ID || secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID || secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID || secrets.AZURE_SUBSCRIPTION_ID }}
 
   deploy-infrastructure:
     environment:
@@ -125,9 +125,9 @@ jobs:
       - name: Azure Login
         uses: azure/login@v2
         with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ vars.AZURE_AUTOMATION_CLIENT_ID || secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID || secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID || secrets.AZURE_SUBSCRIPTION_ID }}
 
       # Entra mode: the sign-in app registration is created/updated in a separate (personal) tenant.
       # Manual mode (fallback): APP_CLIENT_ID / APP_CLIENT_SECRET environment secrets are used as-is.
@@ -160,7 +160,7 @@ jobs:
         with:
           scope: subscription
           region: ${{ env.LOCATION }}
-          subscriptionId: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          subscriptionId: ${{ vars.AZURE_SUBSCRIPTION_ID || secrets.AZURE_SUBSCRIPTION_ID }}
           template: ./infra/main.bicep
           deploymentName: main
           parameters: >
@@ -282,9 +282,9 @@ jobs:
       - name: Azure Login
         uses: azure/login@v2
         with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ vars.AZURE_AUTOMATION_CLIENT_ID || secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID || secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID || secrets.AZURE_SUBSCRIPTION_ID }}
 
       - name: Restart Container App Revision
         run: |
