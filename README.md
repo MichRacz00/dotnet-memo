@@ -1,5 +1,5 @@
 
-## 🚀 Infrastructure Provisioning
+## đźš€ Infrastructure Provisioning
 
 [![Provision Azure Infrastructure](https://github.com/MichRacz00/spring-memo/actions/workflows/create-azure-resources.yml/badge.svg)](https://github.com/MichRacz00/spring-memo/actions/workflows/create-azure-resources.yml)
 
@@ -15,7 +15,7 @@ This job prepares the Azure environment state to prevent common deployment failu
 *   **Key Vault Self-Healing:** Checks for "Soft-Deleted" Key Vaults (which block deployment) and automatically **purges** them to allow fresh creation.
 
 #### 2. Deploy Infrastructure Job
-This job selects the app registration mode (automatic via `ENTRA_*` secrets, else the manual `APP_CLIENT_ID` / `APP_CLIENT_SECRET` fallback), then executes **Bicep** templates at the Subscription scope:
+This job selects the app registration mode (automatic via the `ENTRA_*` variables, else the manual `APP_CLIENT_ID` / `APP_CLIENT_SECRET` fallback), then executes **Bicep** templates at the Subscription scope:
 *   **Resource Group:** Creates the target resource group.
 *   **Base Infra:** Deploys Key Vault and App Configuration.
 *   **Database:** Deploys Cosmos DB and saves the Master Key directly to Key Vault.
@@ -90,16 +90,27 @@ echo $AUTO_APP_ID                         # -> ENTRA_AUTOMATION_CLIENT_ID
 
 `Application.ReadWrite.OwnedBy` lets the automation app create app registrations (it becomes their owner) and manage only those. If you pre-create `memo-production` / `memo-development` yourself, make `memo-automation` an owner instead (`az ad app owner add --id <app-object-id> --owner-object-id <automation-sp-object-id>`).
 
-Then add these GitHub **environment** secrets to both `production` and `development`:
+Then add these as GitHub **variables** (they are identifiers, not secrets) at environment or repository level. The workflow also accepts secrets of the same name if the variable is empty.
 
 *   `ENTRA_TENANT_ID`: the personal tenant ID.
 *   `ENTRA_AUTOMATION_CLIENT_ID`: the client ID of `memo-automation`.
+
+```bash
+# per environment
+for ENV in production development; do
+  gh variable set ENTRA_TENANT_ID --env $ENV --body "<personal-tenant-id>"
+  gh variable set ENTRA_AUTOMATION_CLIENT_ID --env $ENV --body "<automation-app-client-id>"
+done
+# or once for the whole repository
+gh variable set ENTRA_TENANT_ID --body "<personal-tenant-id>"
+gh variable set ENTRA_AUTOMATION_CLIENT_ID --body "<automation-app-client-id>"
+```
 
 (plus the existing `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` for the corporate Azure login).
 
 #### Fallback: manual app registration
 
-If `ENTRA_TENANT_ID` / `ENTRA_AUTOMATION_CLIENT_ID` are not set, the workflow uses the environment secrets `APP_CLIENT_ID` and `APP_CLIENT_SECRET` (failing with a clear error if they are missing). Create the registration by hand (supported account types: any organizational directory and personal Microsoft accounts, token version 2) and add the redirect URIs listed in the deploy job summary.
+If the `ENTRA_TENANT_ID` / `ENTRA_AUTOMATION_CLIENT_ID` variables (or secrets) are not set, the workflow uses the environment secrets `APP_CLIENT_ID` and `APP_CLIENT_SECRET` (failing with a clear error if they are missing). Create the registration by hand (supported account types: any organizational directory and personal Microsoft accounts, token version 2) and add the redirect URIs listed in the deploy job summary.
 
 ### Bicep Structure
 

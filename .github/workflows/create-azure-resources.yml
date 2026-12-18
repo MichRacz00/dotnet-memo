@@ -80,7 +80,7 @@ jobs:
           DELETED_NAME=$(az keyvault list-deleted --resource-type vault --query "[?starts_with(name, 'kv-${{ env.APP_NAME }}')].name" -o tsv | head -n 1)
           
           if [ -n "$DELETED_NAME" ]; then
-            echo "⚠️ Found soft-deleted Key Vault: $DELETED_NAME"
+            echo "âš ď¸Ź Found soft-deleted Key Vault: $DELETED_NAME"
             echo "Purging vault to allow fresh creation..."
             az keyvault purge --name $DELETED_NAME --location ${{ env.LOCATION }}
             echo "Waiting for purge to complete..."
@@ -134,8 +134,8 @@ jobs:
       - name: Select App Registration Mode
         id: mode
         env:
-          ENTRA_TENANT_ID: ${{ secrets.ENTRA_TENANT_ID }}
-          ENTRA_AUTOMATION_CLIENT_ID: ${{ secrets.ENTRA_AUTOMATION_CLIENT_ID }}
+          ENTRA_TENANT_ID: ${{ vars.ENTRA_TENANT_ID || secrets.ENTRA_TENANT_ID }}
+          ENTRA_AUTOMATION_CLIENT_ID: ${{ vars.ENTRA_AUTOMATION_CLIENT_ID || secrets.ENTRA_AUTOMATION_CLIENT_ID }}
           APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
           APP_CLIENT_SECRET: ${{ secrets.APP_CLIENT_SECRET }}
         run: |
@@ -145,12 +145,12 @@ jobs:
           else
             for NAME in APP_CLIENT_ID APP_CLIENT_SECRET; do
               if [ -z "${!NAME}" ]; then
-                echo "::error::Set ENTRA_TENANT_ID + ENTRA_AUTOMATION_CLIENT_ID (automatic app registration) or APP_CLIENT_ID + APP_CLIENT_SECRET (manual) as GitHub environment secrets for '${{ steps.set_env.outputs.tag }}'. See the README."
+                echo "::error::Set ENTRA_TENANT_ID + ENTRA_AUTOMATION_CLIENT_ID (automatic app registration, as GitHub variables) or APP_CLIENT_ID + APP_CLIENT_SECRET (manual, as environment secrets) for '${{ steps.set_env.outputs.tag }}'. See the README."
                 exit 1
               fi
             done
             echo "mode=manual" >> "$GITHUB_OUTPUT"
-            echo "ENTRA_* secrets not set; using the manual APP_CLIENT_ID / APP_CLIENT_SECRET secrets."
+            echo "ENTRA_* variables not set; using the manual APP_CLIENT_ID / APP_CLIENT_SECRET secrets."
           fi
 
       # Deploys everything except the Entra settings; yields the container app URL.
@@ -174,8 +174,8 @@ jobs:
         id: entra
         if: steps.mode.outputs.mode == 'entra'
         env:
-          ENTRA_TENANT_ID: ${{ secrets.ENTRA_TENANT_ID }}
-          ENTRA_AUTOMATION_CLIENT_ID: ${{ secrets.ENTRA_AUTOMATION_CLIENT_ID }}
+          ENTRA_TENANT_ID: ${{ vars.ENTRA_TENANT_ID || secrets.ENTRA_TENANT_ID }}
+          ENTRA_AUTOMATION_CLIENT_ID: ${{ vars.ENTRA_AUTOMATION_CLIENT_ID || secrets.ENTRA_AUTOMATION_CLIENT_ID }}
           BASE_URI: ${{ steps.deploy.outputs.redirectUri }}
           APP_DISPLAY_NAME: ${{ env.APP_NAME }}-${{ steps.set_env.outputs.tag }}
           ROTATE_SECRET: ${{ inputs.rotate_secret }}
