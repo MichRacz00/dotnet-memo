@@ -5,10 +5,11 @@ param containerImage string // Passed from GitHub Actions. Should be configured 
 param appName string // Passed from GitHub Actions
 param environment string
 
+// Empty values skip the corresponding resource (the pipeline configures Entra after the app URL is known).
 @secure()
-param adClientId string
+param adClientId string = ''
 @secure()
-param adClientSecret string
+param adClientSecret string = ''
 
 param location string = 'polandcentral'
 param resourceGroupName string = 'rg-${environment}-${appName}'

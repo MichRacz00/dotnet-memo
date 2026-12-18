@@ -1,10 +1,11 @@
 param location string
 param appName string
 
+// Empty values skip the corresponding resource (the pipeline configures Entra after the app URL is known).
 @secure()
-param adClientId string
+param adClientId string = ''
 @secure()
-param adClientSecret string
+param adClientSecret string = ''
 
 param environment string
 
@@ -45,24 +46,26 @@ resource kvKeyVaultEndpoint 'Microsoft.AppConfiguration/configurationStores/keyV
 }
 
 // -------------- entra ID config --------------
-resource secretAdClientSecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
+resource secretAdClientSecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = if (!empty(adClientSecret)) {
   parent: keyVault
   name: 'client-secret'
   properties: { value: adClientSecret }
 }
 
-resource kvClientSecret 'Microsoft.AppConfiguration/configurationStores/keyValues@2023-03-01' = {
+// Unversioned secret URI: an existing secret is kept when no new value is supplied.
+resource kvClientSecret 'Microsoft.AppConfiguration/configurationStores/keyValues@2023-03-01' = if (!empty(adClientId)) {
   parent: appConfig
   name: 'AzureAd:ClientSecret'
+  dependsOn: [secretAdClientSecret]
   properties: {
     value: string({
-      uri: secretAdClientSecret.properties.secretUri
+      uri: '${keyVault.properties.vaultUri}secrets/client-secret'
     })
     contentType: 'application/vnd.microsoft.appconfig.keyvaultref+json;charset=utf-8'
   }
 }
 
-resource kvClientId 'Microsoft.AppConfiguration/configurationStores/keyValues@2023-03-01' = {
+resource kvClientId 'Microsoft.AppConfiguration/configurationStores/keyValues@2023-03-01' = if (!empty(adClientId)) {
   parent: appConfig
   name: 'AzureAd:ClientId'
   properties: {

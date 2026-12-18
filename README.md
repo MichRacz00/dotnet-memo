@@ -3,7 +3,7 @@
 
 [![Provision Azure Infrastructure](https://github.com/MichRacz00/spring-memo/actions/workflows/create-azure-resources.yml/badge.svg)](https://github.com/MichRacz00/spring-memo/actions/workflows/create-azure-resources.yml)
 
-This project uses a robust **GitHub Actions** workflow (`create-azure-resources.yml`) to manage the entire Azure infrastructure lifecycle. It is designed to be **idempotent** and **self-healing**, handling complex dependencies like Identity, Key Vaults, and Role Assignments automatically. Deploys a complete project environment from the ground up. The Entra ID app registration used for sign-in is **not** created by the pipeline: it lives in a separate personal tenant and is created manually once (see [Entra app registration setup](#entra-app-registration-one-time-manual-setup)).
+This project uses a robust **GitHub Actions** workflow (`create-azure-resources.yml`) to manage the entire Azure infrastructure lifecycle. It is designed to be **idempotent** and **self-healing**, handling complex dependencies like Identity, Key Vaults, and Role Assignments automatically. Deploys a complete project environment from the ground up. The Entra ID app registration used for sign-in lives in a separate personal tenant and is created/updated by the pipeline (see [Entra app registration](#entra-app-registration-personal-tenant)).
 
 ### Workflow Architecture
 
@@ -15,19 +15,19 @@ This job prepares the Azure environment state to prevent common deployment failu
 *   **Key Vault Self-Healing:** Checks for "Soft-Deleted" Key Vaults (which block deployment) and automatically **purges** them to allow fresh creation.
 
 #### 2. Deploy Infrastructure Job
-This job validates that the `APP_CLIENT_ID` / `APP_CLIENT_SECRET` environment secrets exist, then executes **Bicep** templates at the Subscription scope:
+This job selects the app registration mode (automatic via `ENTRA_*` secrets, else the manual `APP_CLIENT_ID` / `APP_CLIENT_SECRET` fallback), then executes **Bicep** templates at the Subscription scope:
 *   **Resource Group:** Creates the target resource group.
 *   **Base Infra:** Deploys Key Vault and App Configuration.
 *   **Database:** Deploys Cosmos DB and saves the Master Key directly to Key Vault.
 *   **Storage:** Deploys Blob Storage.
 *   **Application:** Deploys the ASP.NET Core (.NET 10) Container App with **System-Assigned Managed Identity**.
 *   **RBAC:** Assigns granular permissions (Data Reader, Secrets User) to the Managed Identity.
-*   **Redirect URIs:** The job summary lists the app's redirect URIs to add manually to the app registration.
+*   **App registration:** Created/updated in the personal tenant, then its client ID/secret are written to App Configuration / Key Vault (see below). The job summary lists the redirect URIs.
 
 ### Key Features
 
 *   **Idempotency:** Safe to run multiple times. It updates existing resources or creates missing ones without duplication.
-*   **Secret handling:** The Entra client secret is stored as a GitHub environment secret, passed to Bicep, and saved in **Azure Key Vault** (App Configuration holds only a Key Vault reference). It is never echoed in logs.
+*   **Secret handling:** The Entra client secret is created in the personal tenant at run time (or taken from the manual environment secret), saved in **Azure Key Vault** (App Configuration holds only a Key Vault reference), and masked in logs.
 *   **Secure by Default:** The application uses **Managed Identity** for all backend connections (Config, Storage, Key Vault). No connection strings are passed to the container environment.
 
 ### How to Run
@@ -49,19 +49,57 @@ This job validates that the `APP_CLIENT_ID` / `APP_CLIENT_SECRET` environment se
     *   Push changes to the `infra/` folder on the `main` branch.
     *   Or run manually via the **Actions** tab -> **Provision Azure Infrastructure** -> **Run workflow**.
 
-### Entra app registration (one-time manual setup)
+### Entra app registration (personal tenant)
 
-The sign-in app registration is created by hand in the personal tenant:
+The Azure resources live in the corporate tenant, but the sign-in app registration (`memo-<environment>`, multi-tenant + personal accounts, authority `common`) lives in a **separate personal tenant**. The pipeline creates and updates it there, authenticating with a dedicated *automation* app registration through GitHub OIDC (no stored secret). Order of operations:
 
-1.  In the Entra admin center (personal tenant) create an app registration with supported account types **Accounts in any organizational directory and personal Microsoft accounts** (`AzureADandPersonalMicrosoftAccount`; the app uses authority `common`). Set the token version to 2 (`requestedAccessTokenVersion: 2` in the manifest).
-2.  Create a client secret.
-3.  Add the GitHub **environment** secrets (`production` and `development`, one set each):
-    *   `APP_CLIENT_ID`: the application (client) ID.
-    *   `APP_CLIENT_SECRET`: the client secret value.
-    The workflow fails with a clear error if either is missing.
-4.  Run the workflow, then copy the redirect URIs from the deploy job summary into the registration (**Web** platform):
-    *   `https://<app-url>`
-    *   `https://<app-url>/login/oauth2/code`
+1.  Deploy the infra in the corporate subscription (yields the container app URL).
+2.  Log in to the personal tenant (separate Azure CLI config dir, so the corporate session is untouched) and idempotently find-or-create `memo-<environment>` (`AzureADandPersonalMicrosoftAccount`, token version 2), set the redirect URIs `https://<app-url>` and `https://<app-url>/login/oauth2/code` (this replaces any other redirect URIs), and create a client secret `memo-pipeline` (1 year) **only** for a new app, when no valid (>30 days) `memo-pipeline` secret exists, or when the workflow is run manually with `rotate_secret` enabled.
+3.  Re-run the Bicep deployment with the client ID/secret, which writes `AzureAd:ClientId` and the Key Vault reference `AzureAd:ClientSecret`, then restart the container app. A secret that is not rotated stays in Key Vault; after the Key Vault was recreated, run the workflow with `rotate_secret`.
+
+The app cannot sign in (and fails its startup validation) until step 3 has run once, so the first deploy ends with a restart that fixes this.
+
+#### One-time bootstrap in the personal tenant
+
+```bash
+az login --tenant <personal-tenant-id> --allow-no-subscriptions
+
+# 1. Automation app registration + service principal
+AUTO_APP_ID=$(az ad app create --display-name memo-automation --sign-in-audience AzureADMyOrg --query appId -o tsv)
+AUTO_OBJECT_ID=$(az ad app show --id $AUTO_APP_ID --query id -o tsv)
+az ad sp create --id $AUTO_APP_ID
+
+# 2. Graph application permission Application.ReadWrite.OwnedBy + admin consent
+az ad app permission add --id $AUTO_APP_ID --api 00000003-0000-0000-c000-000000000000 \
+  --api-permissions 18a4783c-866b-4cc7-a460-3d5e5662c884=Role
+az ad app permission admin-consent --id $AUTO_APP_ID
+
+# 3. Federated credentials (immutable-ID subject format), one per GitHub environment
+for ENV in production development; do
+  az ad app federated-credential create --id $AUTO_OBJECT_ID --parameters "{
+    \"name\": \"github-$ENV\",
+    \"issuer\": \"https://token.actions.githubusercontent.com\",
+    \"subject\": \"repo:MichRacz00@48284564/dotnet-memo@1500408989:environment:$ENV\",
+    \"audiences\": [\"api://AzureADTokenExchange\"]
+  }"
+done
+
+az account show --query tenantId -o tsv   # -> ENTRA_TENANT_ID
+echo $AUTO_APP_ID                         # -> ENTRA_AUTOMATION_CLIENT_ID
+```
+
+`Application.ReadWrite.OwnedBy` lets the automation app create app registrations (it becomes their owner) and manage only those. If you pre-create `memo-production` / `memo-development` yourself, make `memo-automation` an owner instead (`az ad app owner add --id <app-object-id> --owner-object-id <automation-sp-object-id>`).
+
+Then add these GitHub **environment** secrets to both `production` and `development`:
+
+*   `ENTRA_TENANT_ID`: the personal tenant ID.
+*   `ENTRA_AUTOMATION_CLIENT_ID`: the client ID of `memo-automation`.
+
+(plus the existing `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` for the corporate Azure login).
+
+#### Fallback: manual app registration
+
+If `ENTRA_TENANT_ID` / `ENTRA_AUTOMATION_CLIENT_ID` are not set, the workflow uses the environment secrets `APP_CLIENT_ID` and `APP_CLIENT_SECRET` (failing with a clear error if they are missing). Create the registration by hand (supported account types: any organizational directory and personal Microsoft accounts, token version 2) and add the redirect URIs listed in the deploy job summary.
 
 ### Bicep Structure
 

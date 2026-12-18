@@ -3,6 +3,11 @@ description: This workflow is the "Big Bang" setup. It ensures that the target R
 
 on:
   workflow_dispatch:
+    inputs:
+      rotate_secret:
+        description: Create a new Entra client secret even if a valid one exists
+        type: boolean
+        default: false
   push:
     branches: [main, development]
     paths:
@@ -124,19 +129,31 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      # The Entra app registration lives in a separate (personal) tenant and is created manually.
-      - name: Validate App Registration Secrets
+      # Entra mode: the sign-in app registration is created/updated in a separate (personal) tenant.
+      # Manual mode (fallback): APP_CLIENT_ID / APP_CLIENT_SECRET environment secrets are used as-is.
+      - name: Select App Registration Mode
+        id: mode
         env:
+          ENTRA_TENANT_ID: ${{ secrets.ENTRA_TENANT_ID }}
+          ENTRA_AUTOMATION_CLIENT_ID: ${{ secrets.ENTRA_AUTOMATION_CLIENT_ID }}
           APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
           APP_CLIENT_SECRET: ${{ secrets.APP_CLIENT_SECRET }}
         run: |
-          for NAME in APP_CLIENT_ID APP_CLIENT_SECRET; do
-            if [ -z "${!NAME}" ]; then
-              echo "::error::Missing GitHub environment secret $NAME for environment '${{ steps.set_env.outputs.tag }}'. See the README (Entra app registration setup)."
-              exit 1
-            fi
-          done
+          if [ -n "$ENTRA_TENANT_ID" ] && [ -n "$ENTRA_AUTOMATION_CLIENT_ID" ]; then
+            echo "mode=entra" >> "$GITHUB_OUTPUT"
+            echo "Creating/updating the app registration in the personal tenant."
+          else
+            for NAME in APP_CLIENT_ID APP_CLIENT_SECRET; do
+              if [ -z "${!NAME}" ]; then
+                echo "::error::Set ENTRA_TENANT_ID + ENTRA_AUTOMATION_CLIENT_ID (automatic app registration) or APP_CLIENT_ID + APP_CLIENT_SECRET (manual) as GitHub environment secrets for '${{ steps.set_env.outputs.tag }}'. See the README."
+                exit 1
+              fi
+            done
+            echo "mode=manual" >> "$GITHUB_OUTPUT"
+            echo "ENTRA_* secrets not set; using the manual APP_CLIENT_ID / APP_CLIENT_SECRET secrets."
+          fi
 
+      # Deploys everything except the Entra settings; yields the container app URL.
       - name: Deploy Infrastructure (Bicep)
         id: deploy
         uses: azure/arm-deploy@v2
@@ -150,22 +167,100 @@ jobs:
             environment=${{ steps.set_env.outputs.tag }}
             appName=${{ env.APP_NAME }}
             containerImage=${{ needs.prerequisites.outputs.docker_image }}
-            adClientId=${{ secrets.APP_CLIENT_ID }}
-            adClientSecret=${{ secrets.APP_CLIENT_SECRET }}
           failOnStdErr: false
+
+      # Uses a separate Azure CLI config dir so the corporate session above stays untouched.
+      - name: Create/Update App Registration (personal tenant)
+        id: entra
+        if: steps.mode.outputs.mode == 'entra'
+        env:
+          ENTRA_TENANT_ID: ${{ secrets.ENTRA_TENANT_ID }}
+          ENTRA_AUTOMATION_CLIENT_ID: ${{ secrets.ENTRA_AUTOMATION_CLIENT_ID }}
+          BASE_URI: ${{ steps.deploy.outputs.redirectUri }}
+          APP_DISPLAY_NAME: ${{ env.APP_NAME }}-${{ steps.set_env.outputs.tag }}
+          ROTATE_SECRET: ${{ inputs.rotate_secret }}
+        run: |
+          set -euo pipefail
+          export AZURE_CONFIG_DIR="$RUNNER_TEMP/az-entra"
+
+          TOKEN=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=api://AzureADTokenExchange" | jq -r .value)
+          echo "::add-mask::$TOKEN"
+          az login --service-principal --tenant "$ENTRA_TENANT_ID" --username "$ENTRA_AUTOMATION_CLIENT_ID" \
+            --federated-token "$TOKEN" --allow-no-subscriptions --output none
+
+          REDIRECT_URIS=("$BASE_URI" "$BASE_URI/login/oauth2/code")
+
+          APP_ID=$(az ad app list --filter "displayName eq '$APP_DISPLAY_NAME'" --query "[0].appId" -o tsv)
+          NEW_APP=false
+          if [ -z "$APP_ID" ]; then
+            echo "Creating app registration $APP_DISPLAY_NAME"
+            APP_ID=$(az ad app create --display-name "$APP_DISPLAY_NAME" \
+              --sign-in-audience AzureADandPersonalMicrosoftAccount \
+              --web-redirect-uris "${REDIRECT_URIS[@]}" --query appId -o tsv)
+            NEW_APP=true
+          else
+            echo "Updating app registration $APP_DISPLAY_NAME"
+            az ad app update --id "$APP_ID" --sign-in-audience AzureADandPersonalMicrosoftAccount \
+              --web-redirect-uris "${REDIRECT_URIS[@]}"
+          fi
+          az ad app update --id "$APP_ID" --set api.requestedAccessTokenVersion=2
+
+          # Only create a secret for a new app, a missing/expiring pipeline secret, or on request.
+          CUTOFF=$(date -u -d '+30 days' +%Y-%m-%dT%H:%M:%SZ)
+          VALID=$(az ad app credential list --id "$APP_ID" \
+            --query "[?displayName=='memo-pipeline' && endDateTime>'$CUTOFF'] | length(@)" -o tsv)
+          SECRET=""
+          if [ "$NEW_APP" = true ] || [ "${VALID:-0}" = "0" ] || [ "${ROTATE_SECRET:-false}" = "true" ]; then
+            echo "Creating a new client secret."
+            SECRET=$(az ad app credential reset --id "$APP_ID" --append --display-name memo-pipeline --years 1 --query password -o tsv)
+            echo "::add-mask::$SECRET"
+          else
+            echo "Existing client secret is still valid; keeping the one stored in Key Vault."
+          fi
+
+          echo "client_id=$APP_ID" >> "$GITHUB_OUTPUT"
+          echo "client_secret=$SECRET" >> "$GITHUB_OUTPUT"
+
+      # Writes AzureAd:ClientId / AzureAd:ClientSecret (Key Vault reference) using the corporate session.
+      - name: Configure Entra Settings (Bicep)
+        env:
+          MODE: ${{ steps.mode.outputs.mode }}
+          ENTRA_ID: ${{ steps.entra.outputs.client_id }}
+          ENTRA_SECRET: ${{ steps.entra.outputs.client_secret }}
+          MANUAL_ID: ${{ secrets.APP_CLIENT_ID }}
+          MANUAL_SECRET: ${{ secrets.APP_CLIENT_SECRET }}
+          IMAGE: ${{ needs.prerequisites.outputs.docker_image }}
+          ENVIRONMENT_TAG: ${{ steps.set_env.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ "$MODE" = "entra" ]; then
+            AD_ID="$ENTRA_ID"; AD_SECRET="$ENTRA_SECRET"
+          else
+            AD_ID="$MANUAL_ID"; AD_SECRET="$MANUAL_SECRET"
+          fi
+          [ -n "$AD_SECRET" ] && echo "::add-mask::$AD_SECRET"
+          az deployment sub create --name main --location "${{ env.LOCATION }}" \
+            --template-file infra/main.bicep --output none \
+            --parameters environment="$ENVIRONMENT_TAG" appName="${{ env.APP_NAME }}" containerImage="$IMAGE" \
+                         adClientId="$AD_ID" adClientSecret="$AD_SECRET"
 
       - name: Show Redirect URIs for App Registration
         env:
           BASE_URI: ${{ steps.deploy.outputs.redirectUri }}
+          MODE: ${{ steps.mode.outputs.mode }}
         run: |
           {
             echo "### Entra app registration redirect URIs"
-            echo "Add these as **Web** redirect URIs on the app registration in the personal tenant:"
+            if [ "$MODE" = "entra" ]; then
+              echo "Set automatically on the app registration in the personal tenant:"
+            else
+              echo "Add these as **Web** redirect URIs on the app registration in the personal tenant:"
+            fi
             echo ""
             echo "- \`$BASE_URI\`"
             echo "- \`$BASE_URI/login/oauth2/code\`"
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "Redirect URI: $BASE_URI/login/oauth2/code"
 
   restart-container:
     environment:
