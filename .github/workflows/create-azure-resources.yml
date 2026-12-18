@@ -212,16 +212,31 @@ jobs:
             az ad app update --id "$APP_ID" --sign-in-audience AzureADandPersonalMicrosoftAccount \
               --web-redirect-uris "${REDIRECT_URIS[@]}"
           fi
-          az ad app update --id "$APP_ID" --set api.requestedAccessTokenVersion=2
+
+          # Graph is eventually consistent right after create; retry a few times.
+          retry() {
+            local n
+            for n in 1 2 3 4 5 6; do
+              if "$@"; then return 0; fi
+              echo "Attempt $n failed; retrying in 5s..." >&2
+              sleep 5
+            done
+            "$@"
+          }
+
+          retry az rest --method PATCH \
+            --url "https://graph.microsoft.com/v1.0/applications(appId='$APP_ID')" \
+            --headers 'Content-Type=application/json' \
+            --body '{"api":{"requestedAccessTokenVersion":2}}' --output none
 
           # Only create a secret for a new app, a missing/expiring pipeline secret, or on request.
           CUTOFF=$(date -u -d '+30 days' +%Y-%m-%dT%H:%M:%SZ)
-          VALID=$(az ad app credential list --id "$APP_ID" \
+          VALID=$(retry az ad app credential list --id "$APP_ID" \
             --query "[?displayName=='memo-pipeline' && endDateTime>'$CUTOFF'] | length(@)" -o tsv)
           SECRET=""
           if [ "$NEW_APP" = true ] || [ "${VALID:-0}" = "0" ] || [ "${ROTATE_SECRET:-false}" = "true" ]; then
             echo "Creating a new client secret."
-            SECRET=$(az ad app credential reset --id "$APP_ID" --append --display-name memo-pipeline --years 1 --query password -o tsv)
+            SECRET=$(retry az ad app credential reset --id "$APP_ID" --append --display-name memo-pipeline --years 1 --query password -o tsv)
             echo "::add-mask::$SECRET"
           else
             echo "Existing client secret is still valid; keeping the one stored in Key Vault."
