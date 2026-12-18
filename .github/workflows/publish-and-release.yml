@@ -61,7 +61,53 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
-          # Tag with the new version from release-drafter AND 'latest'
+          # Tag with the new version from release-drafter, the commit SHA (used for deployment) AND 'latest'
           tags: |
             ghcr.io/${{ steps.repo_lc.outputs.name }}:${{ steps.create_release.outputs.tag_name }}
+            ghcr.io/${{ steps.repo_lc.outputs.name }}:${{ github.sha }}
             ghcr.io/${{ steps.repo_lc.outputs.name }}:latest
+
+  deploy:
+    needs: publish-and-release
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      APP_NAME: memo
+      RESOURCE_GROUP: rg-production-memo
+    steps:
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_AUTOMATION_CLIENT_ID || secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID || secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID || secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy new image to Container App
+        env:
+          REPOSITORY: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          IMAGE="ghcr.io/${REPOSITORY,,}:${SHA}"
+          echo "Deploying $IMAGE to $APP_NAME in $RESOURCE_GROUP"
+          # A new unique tag forces a new revision which pulls the freshly pushed image.
+          az containerapp update -g "$RESOURCE_GROUP" -n "$APP_NAME" --image "$IMAGE" -o none
+
+          for i in $(seq 1 30); do
+            REV=$(az containerapp show -g "$RESOURCE_GROUP" -n "$APP_NAME" --query properties.latestRevisionName -o tsv)
+            read -r IMG HEALTH STATE ACTIVE < <(az containerapp revision show -g "$RESOURCE_GROUP" -n "$APP_NAME" --revision "$REV" \
+              --query "[properties.template.containers[0].image, properties.healthState, properties.runningState, properties.active]" -o tsv | tr '\t' ' ')
+            echo "[$i] revision=$REV image=$IMG health=$HEALTH state=$STATE active=$ACTIVE"
+            if [ "$IMG" = "$IMAGE" ] && [ "$HEALTH" = "Healthy" ] && [[ "$STATE" == Running* ]]; then
+              echo "Revision $REV is healthy."
+              exit 0
+            fi
+            case "$STATE" in Failed|Degraded) echo "::error::Revision $REV is $STATE"; exit 1;; esac
+            sleep 20
+          done
+          echo "::error::Timed out waiting for a healthy revision running $IMAGE"
+          exit 1

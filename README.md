@@ -114,6 +114,10 @@ gh variable set ENTRA_AUTOMATION_CLIENT_ID --body "<automation-app-client-id>"
 
 If the `ENTRA_TENANT_ID` / `ENTRA_AUTOMATION_CLIENT_ID` variables (or secrets) are not set, the workflow uses the environment secrets `APP_CLIENT_ID` and `APP_CLIENT_SECRET` (failing with a clear error if they are missing). Create the registration by hand (supported account types: any organizational directory and personal Microsoft accounts, token version 2) and add the redirect URIs listed in the deploy job summary.
 
+### Application deployment (Publish and Release)
+
+On every push to `main`, `publish-and-release.yml` builds and tests the app, pushes `ghcr.io/<repo>` tagged with the release version, the commit SHA and `latest`, then its `deploy` job (environment `production`, same `AZURE_*` variables) runs `az containerapp update --image ghcr.io/<repo>:<sha>` on `memo` in `rg-production-memo`. The unique SHA tag creates a new revision that pulls the new image, and the job fails unless that revision becomes `Healthy` and `Running`. Re-running the provisioning workflow keeps the image the app currently runs instead of resetting it to `latest`.
+
 ### Bicep Structure
 
 *   `main.bicep`: Orchestrator (Subscription Scope).
