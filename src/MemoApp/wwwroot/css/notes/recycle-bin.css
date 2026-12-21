@@ -1,6 +1,6 @@
 /* Recycle bin drop target (behaviour in dashboard/sticky-notes.js). */
 .recycle-bin {
-    position: fixed;
+    position: absolute;
     left: var(--s-4);
     bottom: var(--s-4);
     width: 96px;

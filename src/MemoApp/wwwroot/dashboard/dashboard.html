@@ -16,7 +16,7 @@
             <button class="btn btn-secondary" id="addBoard">+ New board</button>
         </aside>
 
-        <main class="app-main">
+        <main class="app-main" id="board">
             <div class="chrome-corner">
                 <button class="btn" id="changeBackground">Change Background</button>
                 <input type="file" id="fileInput" accept="image/*" hidden />
@@ -43,12 +43,12 @@
                     </div>
                 </div>
             </div>
-        </main>
-    </div>
 
-    <div id="recycleBin" class="recycle-bin" title="Drop a note here to delete it" aria-label="Recycle bin">
-        <img class="bin-empty" src="/images/recycle-bin-empty.webp" alt="" draggable="false" />
-        <img class="bin-full" src="/images/recycle-bin-full.webp" alt="" draggable="false" />
+            <div id="recycleBin" class="recycle-bin" title="Drop a note here to delete it" aria-label="Recycle bin">
+                <img class="bin-empty" src="/images/recycle-bin-empty.webp" alt="" draggable="false" />
+                <img class="bin-full" src="/images/recycle-bin-full.webp" alt="" draggable="false" />
+            </div>
+        </main>
     </div>
 
     <div class="backdrop" id="boardDialog" hidden>

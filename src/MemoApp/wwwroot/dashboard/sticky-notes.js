@@ -16,6 +16,19 @@ async function loadBoardNotes(boardId) {
     memos.forEach(memo => createStickyNote(memo));
 }
 
+// The board is the positioning context for notes: coordinates are relative to it and clamped inside it,
+// so a note can never sit over the side rail.
+const board = document.getElementById("board");
+
+function clampToBoard(noteDiv) {
+    const maxX = Math.max(0, board.clientWidth - noteDiv.offsetWidth);
+    const maxY = Math.max(0, board.clientHeight - noteDiv.offsetHeight);
+    noteDiv.style.left = Math.min(Math.max(0, parseInt(noteDiv.style.left) || 0), maxX) + "px";
+    noteDiv.style.top = Math.min(Math.max(0, parseInt(noteDiv.style.top) || 0), maxY) + "px";
+}
+
+window.addEventListener("resize", () => document.querySelectorAll(".note").forEach(clampToBoard));
+
 // Function to create and display a sticky note
 function createStickyNote(noteData) {
     const noteDiv = document.createElement("div");
@@ -36,7 +49,8 @@ function createStickyNote(noteData) {
     noteDiv.appendChild(title);
     noteDiv.appendChild(content);
 
-    document.body.appendChild(noteDiv);
+    board.appendChild(noteDiv);
+    clampToBoard(noteDiv); // saved coordinates may lie outside the current board size
 
     makeNoteDraggable(noteDiv, noteData);
 }
@@ -79,8 +93,10 @@ function makeNoteDraggable(noteDiv, noteData) {
         noteDiv.classList.add("dragging");
 
         noteDiv.onpointermove = function(e) {
-            noteDiv.style.left = e.pageX - shiftX + "px";
-            noteDiv.style.top = e.pageY - shiftY + "px";
+            const boardRect = board.getBoundingClientRect();
+            noteDiv.style.left = e.clientX - boardRect.left - shiftX + "px";
+            noteDiv.style.top = e.clientY - boardRect.top - shiftY + "px";
+            clampToBoard(noteDiv);
 
             overBin = isOverBin(e.clientX, e.clientY);
             noteDiv.classList.toggle("crumbling", overBin);
@@ -130,8 +146,8 @@ newNoteButton.addEventListener("click", async () => {
     const newMemo = {
         title: titleInput.value,
         content: contentInput.value,
-        x: Math.round(window.innerWidth / 2),
-        y: Math.round(window.innerHeight / 2),
+        x: Math.round(board.clientWidth / 2),
+        y: Math.round(board.clientHeight / 2),
         type: currentNoteType,
         boardId: activeBoardId
     };
