@@ -111,6 +111,8 @@ jobs:
       name: ${{ github.ref == 'refs/heads/main' && 'production' || 'development' }}
     runs-on: ubuntu-latest
     needs: prerequisites
+    outputs:
+      app_url: ${{ steps.deploy.outputs.redirectUri }}
     steps:
       - name: Set Dynamic Environment Variables
         id: set_env
@@ -284,6 +286,46 @@ jobs:
             echo "- \`$BASE_URI\`"
             echo "- \`$BASE_URI/login/oauth2/code\`"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Both environments write to README.md on main (the branch GitHub displays), so one table
+  # always lists every environment. Pushes made with GITHUB_TOKEN do not trigger workflows,
+  # and README.md is outside this workflow's path filter, so there is no loop.
+  update-readme:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development'
+    runs-on: ubuntu-latest
+    needs: deploy-infrastructure
+    permissions:
+      contents: write
+    concurrency:
+      group: update-readme
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Update environment URL in README
+        env:
+          APP_URL: ${{ needs.deploy-infrastructure.outputs.app_url }}
+          ENV_NAME: ${{ github.ref == 'refs/heads/main' && 'Production' || 'Development' }}
+        run: |
+          if [ -z "$APP_URL" ]; then
+            echo "::warning::No app URL output from the deployment; README not updated."
+            exit 0
+          fi
+          sed -i "s#^| ${ENV_NAME} |[^[:cntrl:]]*#| ${ENV_NAME} | <${APP_URL}> |#" README.md
+          if git diff --quiet README.md; then
+            echo "README already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "docs: update ${ENV_NAME} URL in README [skip ci]"
+          for i in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            git pull --rebase origin main
+          done
+          echo "::warning::Could not push the README update to main (branch protection?). Update the ${ENV_NAME} row manually: ${APP_URL}"
 
   restart-container:
     environment:

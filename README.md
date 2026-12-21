@@ -3,6 +3,15 @@
 
 [![Provision Azure Infrastructure](https://github.com/MichRacz00/spring-memo/actions/workflows/create-azure-resources.yml/badge.svg)](https://github.com/MichRacz00/spring-memo/actions/workflows/create-azure-resources.yml)
 
+### Deployed environments
+
+<!-- environments:start (updated automatically by create-azure-resources.yml) -->
+| Environment | URL |
+|---|---|
+| Production | _pending first deployment_ |
+| Development | _pending first deployment_ |
+<!-- environments:end -->
+
 This project uses a robust **GitHub Actions** workflow (`create-azure-resources.yml`) to manage the entire Azure infrastructure lifecycle. It is designed to be **idempotent** and **self-healing**, handling complex dependencies like Identity, Key Vaults, and Role Assignments automatically. Deploys a complete project environment from the ground up. The Entra ID app registration used for sign-in lives in a separate personal tenant and is created/updated by the pipeline (see [Entra app registration](#entra-app-registration-personal-tenant)).
 
 ### Workflow Architecture
