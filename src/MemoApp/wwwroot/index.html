@@ -2,15 +2,22 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Memo Dashboard</title>
-    <link rel="stylesheet" href="index.css">
+    <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
-<div class="center-container">
-    <h2>Welcome to the sticky board dashboard!</h2>
-    <p>To view your notes please log in.</p>
+<div class="app-shell">
+    <aside class="side-rail" id="sideRail" aria-label="Boards"></aside>
 
-    <button id="loginButton">Login</button>
+    <main class="app-main">
+        <div class="center-stage">
+            <h2>Welcome to the sticky board dashboard!</h2>
+            <p>To view your notes please log in.</p>
+
+            <button class="btn btn-primary" id="loginButton">Login</button>
+        </div>
+    </main>
 </div>
 
 <script src="login-redirect.js"></script>

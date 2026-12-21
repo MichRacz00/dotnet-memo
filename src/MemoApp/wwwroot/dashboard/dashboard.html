@@ -2,38 +2,44 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Memo Dashboard</title>
 
-    <link rel="stylesheet" href="/index.css">
-    <link rel="stylesheet" href="/dashboard/dashboard.css">
-    <link rel="stylesheet" href="/dashboard/sticky-notes.css">
+    <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
-    <div class="top-right-container">
-        <button id="changeBackground">Change Background</button>
-        <input type="file" id="fileInput" accept="image/*" style="display: none;" />
+    <div class="app-shell">
+        <!-- Reserved for the future multiple-boards rail; hidden until [data-enabled="true"] -->
+        <aside class="side-rail" id="sideRail" aria-label="Boards"></aside>
 
-        <button id="logoutButton">Logout</button>
-    </div>
+        <main class="app-main">
+            <div class="chrome-corner">
+                <button class="btn" id="changeBackground">Change Background</button>
+                <input type="file" id="fileInput" accept="image/*" hidden />
 
-    <div class="center-container">
-        <h2>Welcome to the sticky board dashboard!</h2>
-        <p>Insert note title and content into the text boxes and request the creation of a note with the button. All notes and their locations are saved on the server.</p>
-
-        <div class="input-fields">
-            <input type="text" id="noteTitle" placeholder="Note title" />
-            <textarea id="noteContent" placeholder="Note content"></textarea>
-        </div>
-
-        <div class="creation-controls">
-            <button class="create-note-button"  id="newNoteButton">New note please!</button>
-
-            <div>
-                <button class="type-toggle" id="chooseStickyNote" data-type="StickyNote">Sticky Note</button>
-                <button class="type-toggle" id="chooseNotepad" data-type="BigSheet">Notepad</button>
-                <!-- <button class="type-toggle" id="choosePlaceholder" data-type="Undefined">Coming soon...</button> -->
+                <button class="btn btn-primary" id="logoutButton">Logout</button>
             </div>
-        </div>
+
+            <div class="center-stage is-bottom">
+                <h2>Welcome to the sticky board dashboard!</h2>
+                <p>Insert note title and content into the text boxes and request the creation of a note with the button. All notes and their locations are saved on the server.</p>
+
+                <div class="creation-form">
+                    <input class="input" type="text" id="noteTitle" placeholder="Note title" />
+                    <textarea class="input" id="noteContent" placeholder="Note content"></textarea>
+                </div>
+
+                <div class="creation-controls">
+                    <button class="btn btn-secondary" id="newNoteButton">New note please!</button>
+
+                    <!-- One toggle per note type; data-type must match the server-side type name -->
+                    <div class="btn-group">
+                        <button class="btn" id="chooseStickyNote" data-type="StickyNote">Sticky Note</button>
+                        <button class="btn" id="chooseNotepad" data-type="BigSheet">Notepad</button>
+                    </div>
+                </div>
+            </div>
+        </main>
     </div>
 
     <div id="recycleBin" class="recycle-bin" title="Drop a note here to delete it" aria-label="Recycle bin">

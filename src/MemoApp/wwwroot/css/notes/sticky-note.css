@@ -1,0 +1,9 @@
+/* Note type: StickyNote (class name == server-side note type). */
+.StickyNote {
+    width: 200px;
+    height: 200px;
+    padding: 10px;
+    background-color: var(--sticky-yellow);
+    border: 1px solid var(--paper-edge);
+    box-shadow: var(--sh-note);
+}

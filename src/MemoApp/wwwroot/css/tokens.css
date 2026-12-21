@@ -1,0 +1,135 @@
+/* Design tokens for the Memo whiteboard design language */
+:root {
+  /* Palette: default keeps the app's existing accents */
+  --accent: #2c99bb;
+  --accent-2: #4caf50;
+  --accent-ink: #ffffff;
+  --accent-dark: color-mix(in srgb, var(--accent) 75%, #000);
+  --accent-2-dark: color-mix(in srgb, var(--accent-2) 75%, #000);
+  --danger: #c8443a;
+  --danger-dark: color-mix(in srgb, var(--danger) 75%, #000);
+
+  /* Paper & ink */
+  --paper: #fffff0;
+  --paper-edge: #e0e0e0;
+  --paper-shade: #f1efd6;
+  --ink: #2b2f33;
+  --ink-soft: #5b636b;
+  --ink-faint: #98a0a7;
+  --sticky-yellow: #fffb88;
+  --sticky-pink: #ffc4d6;
+  --sticky-blue: #bfe6f5;
+  --sticky-green: #c9f0b8;
+  --sticky-orange: #ffd9a0;
+
+  /* Desk (page background around the board) */
+  --desk: #d9d4ca;
+  --desk-dark: #c4bdb0;
+
+  /* Aluminium */
+  --alu-light: #f4f6f8;
+  --alu-mid: #c3c9cf;
+  --alu-dark: #8d959d;
+  --alu-gradient: linear-gradient(180deg, #fbfcfd 0%, #d5dae0 35%, #aab2ba 70%, #cfd5db 100%);
+  --alu-gradient-v: linear-gradient(90deg, #fbfcfd 0%, #d5dae0 35%, #aab2ba 70%, #cfd5db 100%);
+
+  /* Marker colours */
+  --marker-black: #2a2a2a;
+  --marker-blue: #2c99bb;
+  --marker-green: #4caf50;
+  --marker-red: #d64541;
+  --marker-orange: #f28c28;
+  --marker-purple: #7b4fb3;
+  --marker-teal: #1f9e89;
+
+  /* Radii */
+  --r-sm: 4px;
+  --r-md: 8px;
+  --r-lg: 14px;
+  --r-pill: 999px;
+
+  /* Shadows */
+  --sh-note: 2px 2px 5px rgba(0, 0, 0, 0.3);
+  --sh-note-lift: 6px 10px 18px rgba(0, 0, 0, 0.35);
+  --sh-raised: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 2px 4px rgba(0, 0, 0, 0.3);
+  --sh-pressed: 0 2px 5px rgba(0, 0, 0, 0.35) inset;
+  --sh-pop: 0 10px 30px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.2);
+  --sh-board: 0 12px 30px rgba(0, 0, 0, 0.3), 0 2px 4px rgba(0, 0, 0, 0.3);
+
+  /* Spacing */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+
+  /* Type */
+  --font-ui: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-hand: "Segoe Print", "Bradley Hand", "Comic Sans MS", "Marker Felt", cursive;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --t-fast: 120ms;
+  --t-med: 250ms;
+
+  /* Layout */
+  --rail-w: 168px;
+  --frame: 16px;
+  --tray-h: 34px;
+  --content-max: 520px;
+  --z-notes: 1;
+  --z-dragging: 900;
+  --z-bin: 800;
+  --z-chrome: 1000;
+  --z-overlay: 2500;
+  --z-toast: 4000;
+
+  /* Board */
+  --board-bg: #f4f6f8 url("/images/default-background.png") center / cover no-repeat fixed;
+
+  /* Neutral button / control surfaces */
+  --btn-fill: #f3f4f5;
+  --btn-fill-hover: #ffffff;
+  --btn-fill-press: #e4e6e8;
+  --btn-edge: #b4babf;
+  --btn-disabled-fill: #e6e7e8;
+  --btn-disabled-edge: #d3d6d9;
+  --btn-disabled-ink: #9aa0a5;
+  --focus-ring: color-mix(in srgb, var(--accent) 60%, #fff);
+
+  /* Inputs */
+  --input-bg: #fffffa;
+  --input-edge: #b9b7a8;
+  --input-disabled-bg: #ecebe2;
+
+  /* Paper details */
+  --paper-fold: #cfcdb5;
+  --paper-rule: rgba(44, 153, 187, 0.18);
+  --toast-bg: #fffbe0;
+  --overlay: rgba(30, 25, 15, 0.45);
+  --tape: rgba(255, 255, 255, 0.55);
+
+  /* Highlights and glows */
+  --highlight: rgba(255, 255, 255, 0.55);
+  --hole-radius-inner: 8px;
+  --hole-radius-outer: 10px;
+  --bin-glow: 0 0 10px color-mix(in srgb, var(--accent) 90%, transparent);
+  --bin-shadow: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+
+  /* Note lines (BigSheet ruled lines) */
+  --note-line: var(--ink);
+}
+
+/* Alternative palettes drawn from whiteboard marker colours */
+:root[data-palette="marker-red"] {
+  --accent: #d64541;
+  --accent-2: #f28c28;
+  --danger: #8f2a8f;
+}
+:root[data-palette="marker-purple"] {
+  --accent: #7b4fb3;
+  --accent-2: #1f9e89;
+}

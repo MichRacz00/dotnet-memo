@@ -1,0 +1,52 @@
+/* Note type: BigSheet (notepad page with binder holes and ruled lines). */
+.BigSheet {
+    width: 350px;
+    height: 500px;
+    padding: 10px 10px 10px 40px;
+    background-color: var(--paper);
+    border: 1px solid var(--paper-edge);
+    box-shadow: var(--sh-note);
+    line-height: 1.3em;
+
+    --hole1: radial-gradient(circle at 20px 15%, transparent var(--hole-radius-inner), black var(--hole-radius-outer));
+    --hole2: radial-gradient(circle at 20px 38%, transparent var(--hole-radius-inner), black var(--hole-radius-outer));
+    --hole3: radial-gradient(circle at 20px 62%, transparent var(--hole-radius-inner), black var(--hole-radius-outer));
+    --hole4: radial-gradient(circle at 20px 85%, transparent var(--hole-radius-inner), black var(--hole-radius-outer));
+
+    -webkit-mask: var(--hole1), var(--hole2), var(--hole3), var(--hole4);
+    mask: var(--hole1), var(--hole2), var(--hole3), var(--hole4);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+}
+
+.BigSheet::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    display: block;
+    padding: 10px 10px 10px 40px;
+    background-image: repeating-linear-gradient(
+        to bottom,
+        var(--note-line) 0,
+        var(--note-line) 1px,
+        transparent 1px,
+        transparent 1.3em
+    );
+    background-size: 100% 1.3em;
+    background-position: 0 0.4em;
+    background-clip: content-box;
+    clip-path: inset(10px); /* matches .BigSheet's padding */
+}
+
+.BigSheet h4 {
+    display: block;
+    width: 110%;
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin: 0 0 10px -35px;
+    padding: 5px 10px;
+    color: var(--ink);
+    background: var(--paper);
+    position: relative;
+    z-index: 1;
+}

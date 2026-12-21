@@ -1,0 +1,88 @@
+/*
+ * Button: .btn (neutral) + variant .btn-primary | .btn-secondary | .btn-danger | .btn-ghost.
+ * State: .is-active (toggle on), :disabled. Solid fills with subtle depth, no gradients.
+ * Variants only set the --fill/--edge/--fg custom properties.
+ */
+.btn {
+    --fill: var(--btn-fill);
+    --fill-hover: var(--btn-fill-hover);
+    --fill-press: var(--btn-fill-press);
+    --edge: var(--btn-edge);
+    --fg: var(--ink);
+    --depth: inset 0 1px 0 var(--highlight), 0 1px 1px rgba(0, 0, 0, 0.18), 0 3px 6px rgba(0, 0, 0, 0.14);
+    --depth-hover: inset 0 1px 0 var(--highlight), 0 2px 2px rgba(0, 0, 0, 0.2), 0 8px 14px rgba(0, 0, 0, 0.2);
+    --depth-press: inset 0 2px 3px rgba(0, 0, 0, 0.28);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font: inherit;
+    font-weight: 600;
+    font-size: 0.95rem;
+    letter-spacing: 0.01em;
+    padding: var(--s-2) 18px;
+    cursor: pointer;
+    color: var(--fg);
+    background: var(--fill);
+    border: 1px solid var(--edge);
+    border-radius: var(--r-md);
+    box-shadow: var(--depth);
+    transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background-color var(--t-fast);
+}
+.btn:hover:not(:disabled) { background: var(--fill-hover); transform: translateY(-1px); box-shadow: var(--depth-hover); }
+.btn:active:not(:disabled) { background: var(--fill-press); transform: translateY(1px); box-shadow: var(--depth-press); }
+.btn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+
+.btn-primary, .btn-secondary, .btn-danger {
+    --fg: var(--accent-ink);
+    --depth: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 1px 1px rgba(0, 0, 0, 0.25), 0 3px 6px rgba(0, 0, 0, 0.18);
+    --depth-hover: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 2px 2px rgba(0, 0, 0, 0.25), 0 8px 14px rgba(0, 0, 0, 0.25);
+    --depth-press: inset 0 2px 3px rgba(0, 0, 0, 0.35);
+}
+.btn-primary {
+    --fill: var(--accent);
+    --fill-hover: color-mix(in srgb, var(--accent) 88%, #fff);
+    --fill-press: color-mix(in srgb, var(--accent) 84%, #000);
+    --edge: var(--accent-dark);
+}
+.btn-secondary {
+    --fill: var(--accent-2);
+    --fill-hover: color-mix(in srgb, var(--accent-2) 88%, #fff);
+    --fill-press: color-mix(in srgb, var(--accent-2) 84%, #000);
+    --edge: var(--accent-2-dark);
+}
+.btn-danger {
+    --fill: var(--danger);
+    --fill-hover: color-mix(in srgb, var(--danger) 88%, #fff);
+    --fill-press: color-mix(in srgb, var(--danger) 84%, #000);
+    --edge: var(--danger-dark);
+}
+.btn-ghost {
+    --fill: transparent;
+    --fill-hover: rgba(0, 0, 0, 0.06);
+    --fill-press: rgba(0, 0, 0, 0.12);
+    --depth: none;
+    --depth-hover: none;
+    --depth-press: none;
+    border-color: transparent;
+}
+
+/* Toggle buttons (e.g. note type picker): neutral until .is-active, then accent filled and pressed in */
+.btn.is-active {
+    --fg: var(--accent-ink);
+    --fill: var(--accent);
+    --fill-hover: color-mix(in srgb, var(--accent) 88%, #fff);
+    --edge: var(--accent-dark);
+    --depth: var(--depth-press);
+}
+
+.btn:disabled {
+    --fill: var(--btn-disabled-fill);
+    --edge: var(--btn-disabled-edge);
+    --fg: var(--btn-disabled-ink);
+    box-shadow: none;
+    cursor: not-allowed;
+}
+
+.btn-group { display: inline-flex; gap: var(--s-2); }

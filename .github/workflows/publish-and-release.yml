@@ -1,5 +1,6 @@
-# This workflow builds the app, publishes it to GHCR, and creates a release
-# after a pull request is merged into the 'main' branch.
+# Builds and tests the app, publishes it to GHCR and deploys it.
+# main -> production (release, :latest image); any other branch -> development (:development image, no release).
+# The environment mapping matches create-azure-resources.yml.
 
 name: Publish and Release
 
@@ -11,8 +12,6 @@ on:
 
 jobs:
   publish-and-release:
-    # Manual runs from other branches must not publish :latest, tag a release or deploy.
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write   # To create tags and releases
@@ -23,10 +22,11 @@ jobs:
         uses: actions/checkout@v4
         # No fetch-depth needed for release-drafter
 
-      # Step 1: Create Release & Tag based on PR Label
+      # Step 1: Create Release & Tag based on PR Label (main only)
       # This action reads the merged PR's label, creates the tag, and publishes the release.
       - name: Create Release
         id: create_release
+        if: github.ref == 'refs/heads/main'
         uses: release-drafter/release-drafter@v6
         with:
           # Tells the action to create and publish the release immediately.
@@ -36,6 +36,7 @@ jobs:
 
       # The rest of the workflow uses the version number from the step above.
       - name: Log new version
+        if: github.ref == 'refs/heads/main'
         run: echo "Successfully released version ${{ steps.create_release.outputs.tag_name }}"
 
       # Step 2: Build and test the .NET application
@@ -58,31 +59,43 @@ jobs:
         id: repo_lc
         run: echo "name=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> $GITHUB_OUTPUT
 
+      # Same mapping as create-azure-resources.yml: main -> production (:latest), otherwise development.
+      - name: Resolve image tag
+        id: target
+        run: |
+          if [ "${{ github.ref_name }}" == "main" ]; then TAG=latest; else TAG=development; fi
+          echo "image_tag=${TAG}" >> "$GITHUB_OUTPUT"
+
       - name: Build and push Docker image
         uses: docker/build-push-action@v5
         with:
           context: .
           file: ./Dockerfile
           push: true
-          # Tag with the new version from release-drafter, the commit SHA (used for deployment) AND 'latest'
+          # Always the commit SHA and the environment tag (':latest' for main, ':development' elsewhere, so a
+          # branch run never overwrites production's image). On main also the release version.
           tags: |
-            ghcr.io/${{ steps.repo_lc.outputs.name }}:${{ steps.create_release.outputs.tag_name }}
             ghcr.io/${{ steps.repo_lc.outputs.name }}:${{ github.sha }}
-            ghcr.io/${{ steps.repo_lc.outputs.name }}:latest
+            ghcr.io/${{ steps.repo_lc.outputs.name }}:${{ steps.target.outputs.image_tag }}
+            ${{ steps.create_release.outputs.tag_name && format('ghcr.io/{0}:{1}', steps.repo_lc.outputs.name, steps.create_release.outputs.tag_name) || '' }}
 
   deploy:
     needs: publish-and-release
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
-      name: production
+      name: ${{ github.ref == 'refs/heads/main' && 'production' || 'development' }}
     permissions:
       id-token: write
       contents: read
     env:
       APP_NAME: memo
-      RESOURCE_GROUP: rg-production-memo
     steps:
+      - name: Set Dynamic Environment Variables
+        run: |
+          if [ "${{ github.ref_name }}" == "main" ]; then TAG="production"; else TAG="development"; fi
+          echo "RESOURCE_GROUP=rg-${TAG}-${APP_NAME}" >> "$GITHUB_ENV"
+          echo "Deploying to ${TAG} (rg-${TAG}-${APP_NAME})"
+
       - name: Azure Login
         uses: azure/login@v2
         with:

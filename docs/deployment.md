@@ -120,7 +120,14 @@ If the `ENTRA_TENANT_ID` / `ENTRA_AUTOMATION_CLIENT_ID` variables (or secrets) a
 
 ### Application deployment (Publish and Release)
 
-On every push to `main` (or a manual *Run workflow* from the Actions tab, `workflow_dispatch`), `publish-and-release.yml` builds and tests the app, pushes `ghcr.io/<repo>` tagged with the release version, the commit SHA and `latest`, then its `deploy` job (environment `production`, same `AZURE_*` variables) restarts the latest revision of `memo` in `rg-production-memo` with `az containerapp revision restart`. The app always runs `ghcr.io/<repo>:latest` (the provisioning workflow pins it). Caveat: Azure does not document that a restart re-pulls an already cached `latest` image; if stale code appears, create a new revision with `az containerapp update --image ghcr.io/<repo>:latest --revision-suffix <unique>`. Both jobs are guarded with `github.ref == 'refs/heads/main'`, so a manual dispatch from another branch does nothing (no release, no `latest`, no deploy).
+On every push to `main` (or a manual *Run workflow* from the Actions tab, `workflow_dispatch`, on any branch), `publish-and-release.yml` builds and tests the app and pushes `ghcr.io/<repo>`, then its `deploy` job restarts the latest revision of `memo` with `az containerapp revision restart`. The target is derived from the branch exactly as in `create-azure-resources.yml`:
+
+| Branch | GitHub environment | Resource group | Image tags pushed | Release |
+|---|---|---|---|---|
+| `main` | `production` | `rg-production-memo` | release version, commit SHA, `latest` | yes |
+| any other | `development` | `rg-development-memo` | commit SHA, `development` | no |
+
+The app runs `ghcr.io/<repo>:latest` (production) or `ghcr.io/<repo>:development` (development); the provisioning workflow pins the matching tag. Non-main runs never push `latest`, so production's image is unaffected. The `development` environment must have the same `AZURE_*` variables as `production`. Caveat: Azure does not document that a restart re-pulls an already cached tag; if stale code appears, create a new revision with `az containerapp update --image ghcr.io/<repo>:<tag> --revision-suffix <unique>`.
 
 ### Bicep Structure
 
