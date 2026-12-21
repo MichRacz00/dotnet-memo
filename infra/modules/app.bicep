@@ -3,6 +3,9 @@ param appName string
 param containerImage string
 param environment string
 
+// Production keeps one replica warm (no cold start); other environments scale to zero.
+var minReplicas = environment == 'production' ? 1 : 0
+
 // --- INFRASTRUCTURE REFERENCES (Passed from main.bicep) ---
 param appConfigName string
 
@@ -82,7 +85,7 @@ resource app 'Microsoft.App/containerApps@2023-05-01' = {
           ]
         }
       ]
-      scale: { minReplicas: 0, maxReplicas: 1 }
+      scale: { minReplicas: minReplicas, maxReplicas: 1 }
     }
   }
 }
