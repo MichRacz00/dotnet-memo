@@ -64,8 +64,9 @@ jobs:
           REPOSITORY: ${{ github.repository }}
         run: |
           REPO_LC=${REPOSITORY,,} # Convert repository name to lowercase
-          # The app always runs :latest; the publish workflow pushes it and restarts the app.
-          IMAGE_URL=ghcr.io/${REPO_LC}:latest
+          # The app runs :latest (production) or :development (other branches); the publish workflow pushes it and restarts the app.
+          if [ "${{ github.ref_name }}" == "main" ]; then IMAGE_TAG=latest; else IMAGE_TAG=development; fi
+          IMAGE_URL=ghcr.io/${REPO_LC}:${IMAGE_TAG}
           echo "Using image: $IMAGE_URL"
           echo "docker_image=$IMAGE_URL" >> $GITHUB_OUTPUT
 

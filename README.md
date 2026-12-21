@@ -88,7 +88,7 @@ dotnet test MemoApp.slnx
 Two GitHub Actions workflows handle delivery, for the `production` (`main` branch) and `development` (`development` branch) environments:
 
 - **Provision Azure Infrastructure** (`create-azure-resources.yml`) deploys the Bicep templates (resource group, Key Vault, App Configuration, Cosmos DB, Storage, Container App with managed identity and role assignments), creates or updates the Entra app registration, and updates the table of environment URLs above. It runs on pushes that touch `infra/` or the workflow, or manually.
-- **Publish and Release** (`publish-and-release.yml`) builds and tests the app, pushes the image to `ghcr.io`, and on `main` updates the production Container App to the new image. It can also be run manually from the Actions tab (*Run workflow*); only runs on `main` publish and deploy.
+- **Publish and Release** (`publish-and-release.yml`) builds and tests the app, pushes the image to `ghcr.io` and restarts the Container App. Runs from `main` release and deploy to `production` (image `:latest`); runs from any other branch (push or manual *Run workflow*) deploy to `development` (image `:development`, no release).
 
 Required GitHub variables (corporate Azure login `AZURE_AUTOMATION_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`; personal-tenant `ENTRA_TENANT_ID`, `ENTRA_AUTOMATION_CLIENT_ID`), the one-time Entra bootstrap and the pipeline details are in [docs/deployment.md](docs/deployment.md).
 
