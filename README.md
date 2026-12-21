@@ -94,6 +94,10 @@ Required GitHub variables (corporate Azure login `AZURE_AUTOMATION_CLIENT_ID`, `
 
 To build the container image locally: `docker build -t memo .`
 
+## Design language
+
+The UI follows a whiteboard-office design language (tokens, components, how to add note types): see [docs/design-language.md](docs/design-language.md).
+
 ## Third-party notices
 
 See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
