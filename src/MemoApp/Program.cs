@@ -64,6 +64,7 @@ app.MapGet("/", () => Page(app.Environment, "index.html"));
 app.MapGet("/dashboard", () => Page(app.Environment, "dashboard/dashboard.html")).RequireAuthorization();
 if (!isTesting) app.MapAuthEndpoints();
 app.MapMemoEndpoints();
+app.MapBoardEndpoints();
 app.MapUiEndpoints();
 
 app.Run();

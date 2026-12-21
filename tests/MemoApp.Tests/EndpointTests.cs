@@ -40,6 +40,32 @@ public class FakeMemoRepository : IMemoRepository
         Items.Remove((id, userId));
         return Task.CompletedTask;
     }
+
+    public Dictionary<(string Id, string UserId), Board> Boards { get; } = new();
+
+    public Task<List<Board>> GetBoardsAsync(string userId) =>
+        Task.FromResult(Boards.Values.Where(b => b.UserId == userId).ToList());
+
+    public Task<Board?> ReadBoardAsync(string id, string userId) =>
+        Task.FromResult(Boards.GetValueOrDefault((id, userId)));
+
+    public Task CreateBoardAsync(Board board)
+    {
+        Boards.TryAdd((board.Id!, board.UserId!), board);
+        return Task.CompletedTask;
+    }
+
+    public Task<Board> ReplaceBoardAsync(Board board, string userId)
+    {
+        Boards[(board.Id!, userId)] = board;
+        return Task.FromResult(board);
+    }
+
+    public Task DeleteBoardAsync(string id, string userId)
+    {
+        Boards.Remove((id, userId));
+        return Task.CompletedTask;
+    }
 }
 
 public class FakeBackgroundStore : IBackgroundStore
