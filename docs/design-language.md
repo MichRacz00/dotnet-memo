@@ -127,9 +127,9 @@ Every note is `<div class="note StickyNote">`. `.note` provides positioning, dra
 
 Fixed bottom-left drop target. States: `.active` (note hovering, glow) and `.full`. Behaviour in `dashboard/sticky-notes.js`.
 
-### Side rail (placeholder)
+### Side rail (boards)
 
-`<aside class="side-rail" id="sideRail">` exists on every page, hidden by default. It is reserved for the future multiple-boards feature; setting `data-enabled="true"` shows it (`--rail-w` wide). No behaviour is implemented.
+`<aside class="side-rail frame" id="sideRail">` is the fixed left rail (`--rail-w` wide) that lists boards (`components/board-rail.css`): each `.board-item` has a `.btn.board-select` (`.is-active` for the current board) plus ghost `.board-action` rename/delete buttons; the green `btn-secondary` at the bottom creates a board. Naming and delete confirmation use the shared `.backdrop` + `.paper` dialog. Behaviour in `dashboard/boards.js`; the last board is remembered in `localStorage` (`memo.activeBoard`).
 
 ## Interaction and motion
 

@@ -19,6 +19,7 @@ A sticky-note memo board: sign in, pin notes on a whiteboard, drag them around a
 
 - **Login** with Microsoft Entra ID (work, school or personal accounts).
 - **Notes**: create a *Sticky Note* or a larger *Notepad* with a title and content, and drag them anywhere on the board. Positions are saved per user.
+- **Multiple boards**: a side rail lists your boards; create, rename, delete (with confirmation; deletes the board's notes) and switch between them. At least one board always exists, and the last board you used is remembered. Notes created before boards existed are moved to an automatically created default board. API: `GET/POST /boards`, `PATCH/DELETE /boards/{id}`, `GET /memo/all?boardId=`.
 - **Recycle bin delete**: drag a note onto the recycle bin (bottom-left) and release. The note crumples into a paper ball while it is over the bin.
 - **Whiteboard background**: every page uses a semi-erased whiteboard image by default; use *Change Background* to upload your own image (up to 10 MB by default), which replaces it on the dashboard.
 
@@ -65,7 +66,7 @@ With the ASP.NET environment set to `Testing`, the app replaces Azure and Entra 
 ```
 src/MemoApp/            ASP.NET Core app
   Config/               App Configuration source, typed and validated options
-  Memos/                Memo model, Cosmos repository, /memo endpoints
+  Memos/                Memo and Board models, Cosmos repository, /memo and /boards endpoints
   Security/             Entra authentication and protected paths
   Ui/                   /ui endpoints (custom background upload and download)
   wwwroot/              Login page, dashboard, styles, scripts, images
