@@ -1,0 +1,10 @@
+/* Dashboard-only styles: the note creation form. Each note type sizes the form to match its note. */
+.creation-form { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); }
+.creation-form .input { width: 200px; }
+.creation-controls { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); margin-top: var(--s-2); }
+
+/* One block per note type, keyed by the type name (see docs/design-language.md) */
+.input.size-StickyNote { width: 200px; }
+textarea.input.size-StickyNote { height: 170px; }
+.input.size-BigSheet { width: 350px; }
+textarea.input.size-BigSheet { height: 470px; }

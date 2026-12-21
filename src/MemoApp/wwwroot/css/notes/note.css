@@ -1,15 +1,24 @@
+/*
+ * Shared behaviour for every note type (any element with .note): dragging and the crumple-into-bin effect.
+ * Type-specific looks live in sticky-note.css, big-sheet.css, ... and are keyed on the note's type class.
+ */
 .note {
+    position: absolute;
     touch-action: none;
     user-select: none;
     transform-origin: center;
     clip-path: polygon(0 0, 33% 0, 66% 0, 100% 0, 100% 33%, 100% 66%, 100% 100%, 66% 100%, 33% 100%, 0 100%, 0 66%, 0 33%);
     translate: 0 0;
+    cursor: move;
+    font-family: var(--font-hand);
+    font-size: 15px;
     transition: transform 0.4s ease-out, translate 0.4s ease-out, clip-path 0.4s ease-out, filter 0.4s ease-out;
 }
 
-.note.dragging {
-    z-index: 900;
-}
+.note h4 { margin: 0 0 5px 0; font-size: 1rem; }
+.note p { margin: 0; white-space: pre-wrap; word-break: break-word; }
+
+.note.dragging { z-index: var(--z-dragging); }
 
 /* Crumple into an irregular paper ball while hovering over the bin */
 .note.crumbling {
@@ -23,8 +32,8 @@
 
 /*
  * Crumple overlay: dashboard/crumple-mask.svg (facets with different tones, dark fold lines on their
- * shared edges) is layered over whatever the note looks like (black/white alpha, so it works on light and coloured notes), so any element with the
- * .note class gets the crumple effect with no per-note-type work. Fades in while .crumbling.
+ * shared edges, black/white alpha so it works on light and coloured notes) is layered over any .note,
+ * so every note type gets the crumple effect with no per-type work. Fades in while .crumbling.
  */
 .note::after {
     content: "";
@@ -44,132 +53,4 @@
     transform: scale(0) rotate(-60deg);
     opacity: 0;
     transition: transform 0.25s ease-in, opacity 0.25s ease-in;
-}
-.recycle-bin {
-    position: fixed;
-    left: 16px;
-    bottom: 16px;
-    width: 96px;
-    height: 96px;
-    z-index: 800;
-    transition: transform 0.2s ease;
-    filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
-}
-
-.recycle-bin img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    pointer-events: none;
-    user-select: none;
-}
-
-.recycle-bin .bin-full {
-    display: none;
-}
-
-/* Shows the full bin while a note hovers over it and after something was deleted */
-.recycle-bin.full .bin-empty,
-.recycle-bin.active .bin-empty {
-    display: none;
-}
-
-.recycle-bin.full .bin-full,
-.recycle-bin.active .bin-full {
-    display: block;
-}
-
-.recycle-bin.active {
-    transform: scale(1.15);
-    filter: drop-shadow(0 0 10px rgba(0, 120, 215, 0.9));
-}
-
-
-
-.note h4 {
-    margin: 0 0 5px 0;
-}
-
-.note p {
-    margin: 0;
-}
-
-.StickyNote {
-    position: absolute;
-    width: 200px;
-    height: 200px;
-    background-color: #fffb88;
-    border: 1px solid #e0e0e0;
-    padding: 10px;
-    box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3);
-    cursor: move;
-}
-
-.BigSheet {
-    position: absolute;
-    width: 350px;
-    height: 500px;
-    background-color: #fffff0;
-    border: 1px solid #e0e0e0;
-    padding: 10px 10px 10px 40px;
-    box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3);
-    cursor: move;
-    line-height: 1.3em;
-
-    --hole1: radial-gradient(circle at 20px 15%, transparent 8px, black 10px);
-    --hole2: radial-gradient(circle at 20px 38%, transparent 8px, black 10px);
-    --hole3: radial-gradient(circle at 20px 62%, transparent 8px, black 10px);
-    --hole4: radial-gradient(circle at 20px 85%, transparent 8px, black 10px);
-
-    -webkit-mask:
-        var(--hole1),
-        var(--hole2),
-        var(--hole3),
-        var(--hole4);
-    mask:
-        var(--hole1),
-        var(--hole2),
-        var(--hole3),
-        var(--hole4);
-
-    -webkit-mask-composite: intersect;
-    mask-composite: intersect;
-}
-
-.BigSheet::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    display: block;
-
-    padding: 10px 10px 10px 40px;
-
-    background-image: repeating-linear-gradient(
-        to bottom,
-        #000 0,
-        #000 1px,
-        transparent 1px,
-        transparent 1.3em
-    );
-
-    background-size: 100% 1.3em;
-    background-position: 0 0.4em;
-    background-clip: content-box;
-    clip-path: inset(10px); /* matches .BigSheet's padding */
-}
-
-.BigSheet h4 {
-    display: block;
-    width: 110%;
-    box-sizing: border-box;
-    font-size: 1.8rem;
-    font-weight: 700;
-    margin: 0 0 10px -35px;
-    padding: 5px 10px;
-    color: #333;
-    background: #fffff0;
-    position: relative;
-    z-index: 1;
 }

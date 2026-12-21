@@ -1,0 +1,34 @@
+/* Recycle bin drop target (behaviour in dashboard/sticky-notes.js). */
+.recycle-bin {
+    position: fixed;
+    left: var(--s-4);
+    bottom: var(--s-4);
+    width: 96px;
+    height: 96px;
+    z-index: var(--z-bin);
+    transition: transform var(--t-med) ease;
+    filter: var(--bin-shadow);
+}
+
+.recycle-bin img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+}
+
+.recycle-bin .bin-full { display: none; }
+
+/* Shows the full bin while a note hovers over it and after something was deleted */
+.recycle-bin.full .bin-empty,
+.recycle-bin.active .bin-empty { display: none; }
+.recycle-bin.full .bin-full,
+.recycle-bin.active .bin-full { display: block; }
+
+.recycle-bin.active {
+    transform: scale(1.15);
+    filter: drop-shadow(var(--bin-glow));
+}
