@@ -11,7 +11,7 @@ A sticky-note memo board: sign in, pin notes on a whiteboard, drag them around a
 <!-- environments:start (updated automatically by create-azure-resources.yml) -->
 | Environment | URL |
 |---|---|
-| Production | _pending first deployment_ |
+| Production | <https://memo.jollystone-dae2ab80.polandcentral.azurecontainerapps.io> |
 | Development | _pending first deployment_ |
 <!-- environments:end -->
 
