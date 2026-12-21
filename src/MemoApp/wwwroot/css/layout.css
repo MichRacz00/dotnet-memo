@@ -2,7 +2,7 @@
  * Page scaffolding. Requires tokens.css and base.css.
  *
  *   .app-shell      flex row: optional .side-rail + .app-main
- *   .side-rail      reserved for a future boards rail; hidden until [data-enabled="true"]
+ *   .side-rail      fixed boards rail (see components/board-rail.css)
  *   .app-main       the board area (notes are positioned against the page)
  *   .center-stage   centred column used by the login page and the dashboard creation UI
  *   .chrome-corner  fixed top-right toolbar
@@ -14,18 +14,22 @@
 
 .app-main {
     flex: 1;
+    padding-left: calc(var(--rail-w) + var(--s-5));
     min-width: 0;
 }
 
-/* Placeholder for the future multiple-boards rail: no behaviour, hidden by default. */
+/* Boards rail: fixed to the left edge so absolutely positioned notes keep page coordinates. */
 .side-rail {
-    display: none;
+    position: fixed;
+    top: var(--s-3);
+    bottom: var(--s-3);
+    left: var(--s-3);
     width: var(--rail-w);
-    flex: none;
-    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
     z-index: var(--z-chrome);
 }
-.side-rail[data-enabled="true"] { display: flex; flex-direction: column; gap: var(--s-2); }
 
 .center-stage {
     display: flex;

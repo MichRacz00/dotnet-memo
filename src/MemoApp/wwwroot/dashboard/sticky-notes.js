@@ -1,14 +1,19 @@
 
-async function init() {
-    const response = await fetch("/memo/all", {
-        method: "GET"
-    });
+// Id of the board whose notes are shown; set by boards.js
+let activeBoardId = null;
+let loadToken = 0;
 
-    const allMemos = await response.json();
+async function loadBoardNotes(boardId) {
+    const token = ++loadToken;
+    activeBoardId = boardId;
+    document.querySelectorAll(".note").forEach(n => n.remove());
 
-    allMemos.forEach(memo => {
-        createStickyNote(memo);
-    });
+    const response = await fetch(`/memo/all?boardId=${encodeURIComponent(boardId)}`);
+    const memos = await response.json();
+
+    // Ignore a stale response if the user switched boards meanwhile
+    if (token !== loadToken) return;
+    memos.forEach(memo => createStickyNote(memo));
 }
 
 // Function to create and display a sticky note
@@ -116,10 +121,6 @@ async function updateCoordinates(noteData) {
     });
 }
 
-window.addEventListener("load", () => {
-    init();
-});
-
 const newNoteButton = document.getElementById("newNoteButton");
 const titleInput = document.getElementById("noteTitle");
 const contentInput = document.getElementById("noteContent");
@@ -131,7 +132,8 @@ newNoteButton.addEventListener("click", async () => {
         content: contentInput.value,
         x: Math.round(window.innerWidth / 2),
         y: Math.round(window.innerHeight / 2),
-        type: currentNoteType
+        type: currentNoteType,
+        boardId: activeBoardId
     };
 
     const response = await fetch("/memo/", {
@@ -142,7 +144,7 @@ newNoteButton.addEventListener("click", async () => {
 
     const savedMemo = await response.json();
 
-    createStickyNote(savedMemo);
+    if (savedMemo.boardId === activeBoardId) createStickyNote(savedMemo);
 
     titleInput.value = "";
     contentInput.value = "";
