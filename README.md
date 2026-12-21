@@ -12,7 +12,7 @@ A sticky-note memo board: sign in, pin notes on a whiteboard, drag them around a
 | Environment | URL |
 |---|---|
 | Production | <https://memo.jollystone-dae2ab80.polandcentral.azurecontainerapps.io> |
-| Development | _pending first deployment_ |
+| Development | <https://memo.orangesea-208c46aa.polandcentral.azurecontainerapps.io> |
 <!-- environments:end -->
 
 ## Features
