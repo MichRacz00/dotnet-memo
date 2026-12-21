@@ -96,9 +96,11 @@ function makeNoteDraggable(noteDiv, noteData) {
             const boardRect = board.getBoundingClientRect();
             noteDiv.style.left = e.clientX - boardRect.left - shiftX + "px";
             noteDiv.style.top = e.clientY - boardRect.top - shiftY + "px";
-            clampToBoard(noteDiv);
 
             overBin = isOverBin(e.clientX, e.clientY);
+            // While over the bin the note shrinks into a ball centred on the cursor, so its (unscaled) box
+            // must follow the cursor unclamped; the board clips any overflow.
+            if (!overBin) clampToBoard(noteDiv);
             noteDiv.classList.toggle("crumbling", overBin);
             recycleBin.classList.toggle("active", overBin);
         };
