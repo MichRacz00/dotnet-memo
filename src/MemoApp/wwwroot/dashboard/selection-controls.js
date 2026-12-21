@@ -31,9 +31,9 @@ function updateActiveButton() {
 
     selectorButtons.forEach(button => {
         if (button.dataset.type === currentNoteType) {
-            button.classList.add('active');
+            button.classList.add('is-active');
         } else {
-            button.classList.remove('active');
+            button.classList.remove('is-active');
         }
     });
 }
