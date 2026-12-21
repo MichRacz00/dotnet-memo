@@ -1,0 +1,12 @@
+/* Single entry point for the design language. Order matters: tokens -> base -> layout -> components -> notes -> pages. */
+@import url("tokens.css");
+@import url("base.css");
+@import url("layout.css");
+@import url("components/button.css");
+@import url("components/input.css");
+@import url("components/panel.css");
+@import url("notes/note.css");
+@import url("notes/sticky-note.css");
+@import url("notes/big-sheet.css");
+@import url("notes/recycle-bin.css");
+@import url("pages/dashboard.css");

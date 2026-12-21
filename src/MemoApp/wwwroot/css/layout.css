@@ -1,0 +1,60 @@
+/*
+ * Page scaffolding. Requires tokens.css and base.css.
+ *
+ *   .app-shell      flex row: optional .side-rail + .app-main
+ *   .side-rail      reserved for a future boards rail; hidden until [data-enabled="true"]
+ *   .app-main       the board area (notes are positioned against the page)
+ *   .center-stage   centred column used by the login page and the dashboard creation UI
+ *   .chrome-corner  fixed top-right toolbar
+ */
+.app-shell {
+    display: flex;
+    min-height: 100vh;
+}
+
+.app-main {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Placeholder for the future multiple-boards rail: no behaviour, hidden by default. */
+.side-rail {
+    display: none;
+    width: var(--rail-w);
+    flex: none;
+    position: relative;
+    z-index: var(--z-chrome);
+}
+.side-rail[data-enabled="true"] { display: flex; flex-direction: column; gap: var(--s-2); }
+
+.center-stage {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    text-align: center;
+    padding: var(--s-5);
+}
+
+.center-stage > h2 { margin-bottom: var(--s-3); }
+.center-stage > p { max-width: 500px; margin: 0 0 var(--s-5); }
+
+/* Dashboard variant: content sits low so the notes area stays free */
+.center-stage.is-bottom {
+    justify-content: flex-end;
+    padding-bottom: 10%;
+}
+
+.chrome-corner {
+    position: fixed;
+    top: var(--s-3);
+    right: var(--s-5);
+    display: flex;
+    gap: var(--s-2);
+    padding: var(--s-1);
+    z-index: var(--z-chrome);
+}
+
+.stack { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); }
+.row { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; justify-content: center; }
