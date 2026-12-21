@@ -282,11 +282,11 @@ jobs:
             echo "- \`$BASE_URI/login/oauth2/code\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # Both environments write to README.md on main (the branch GitHub displays), so one table
-  # always lists every environment. Pushes made with GITHUB_TOKEN do not trigger workflows,
+  # Every run (any branch) updates README.md on main (the branch GitHub displays): main runs write the
+  # Production row, all other branches the Development row, so one table always lists every environment.
+  # Pushes made with GITHUB_TOKEN do not trigger workflows,
   # and README.md is outside this workflow's path filter, so there is no loop.
   update-readme:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development'
     runs-on: ubuntu-latest
     needs: deploy-infrastructure
     permissions:

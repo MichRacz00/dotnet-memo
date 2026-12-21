@@ -85,7 +85,7 @@ dotnet test MemoApp.slnx
 
 ## Deployment
 
-Two GitHub Actions workflows handle delivery, for the `production` (`main` branch) and `development` (`development` branch) environments:
+Two GitHub Actions workflows handle delivery, for the `production` (`main` branch) and `development` (any other branch) environments. After each successful provisioning run, the `update-readme` job writes the environment's URL into the README table on `main` (Production row for `main`, Development row otherwise), retrying with a rebase if `main` moved:
 
 - **Provision Azure Infrastructure** (`create-azure-resources.yml`) deploys the Bicep templates (resource group, Key Vault, App Configuration, Cosmos DB, Storage, Container App with managed identity and role assignments), creates or updates the Entra app registration, and updates the table of environment URLs above. It runs on pushes that touch `infra/` or the workflow, or manually.
 - **Publish and Release** (`publish-and-release.yml`) builds and tests the app, pushes the image to `ghcr.io` and restarts the Container App. Runs from `main` release and deploy to `production` (image `:latest`); runs from any other branch (push or manual *Run workflow*) deploy to `development` (image `:development`, no release).
