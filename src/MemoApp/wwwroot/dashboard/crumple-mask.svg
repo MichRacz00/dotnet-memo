@@ -1,19 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-    <!-- Crumple mask: tiles the note with irregular facets. Mid-grey is neutral when blended with
-         mix-blend-mode: overlay; lighter/darker greys tone each facet. Dark strokes are the folds and
-         lie exactly on the shared facet edges. -->
-    <g stroke="#000" stroke-opacity="0.6" stroke-width="1" stroke-linejoin="round" vector-effect="non-scaling-stroke">
-        <polygon fill="#a8a8a8" points="0,0 38,0 33,26 0,30"/>
-        <polygon fill="#5c5c5c" points="38,0 62,34 33,26"/>
-        <polygon fill="#d2d2d2" points="38,0 70,0 62,34"/>
-        <polygon fill="#707070" points="70,0 100,0 100,28 62,34"/>
-        <polygon fill="#4a4a4a" points="0,30 33,26 40,55 0,58"/>
-        <polygon fill="#c4c4c4" points="33,26 62,34 72,62"/>
-        <polygon fill="#868686" points="33,26 72,62 40,55"/>
-        <polygon fill="#bcbcbc" points="62,34 100,28 100,60 72,62"/>
-        <polygon fill="#6a6a6a" points="0,58 40,55 30,100 0,100"/>
-        <polygon fill="#dcdcdc" points="40,55 72,62 64,100"/>
-        <polygon fill="#555555" points="40,55 64,100 30,100"/>
-        <polygon fill="#9a9a9a" points="72,62 100,60 100,100 64,100"/>
+    <!-- Crumple mask: tiles the note with irregular facets. Dark facets are black with alpha, light facets
+         are white with alpha, so the mask darkens/lightens any underlying colour or texture (plain, sticky,
+         or any future note type). Dark strokes are the folds and lie exactly on the shared facet edges. -->
+    <g stroke="#000" stroke-opacity="0.85" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke">
+        <polygon fill="#fff" fill-opacity="0.45" points="0,0 38,0 33,26 0,30"/>
+        <polygon fill="#000" fill-opacity="0.45" points="38,0 62,34 33,26"/>
+        <polygon fill="#fff" fill-opacity="0.55" points="38,0 70,0 62,34"/>
+        <polygon fill="#000" fill-opacity="0.3" points="70,0 100,0 100,28 62,34"/>
+        <polygon fill="#000" fill-opacity="0.5" points="0,30 33,26 40,55 0,58"/>
+        <polygon fill="#fff" fill-opacity="0.5" points="33,26 62,34 72,62"/>
+        <polygon fill="#000" fill-opacity="0.25" points="33,26 72,62 40,55"/>
+        <polygon fill="#fff" fill-opacity="0.4" points="62,34 100,28 100,60 72,62"/>
+        <polygon fill="#000" fill-opacity="0.4" points="0,58 40,55 30,100 0,100"/>
+        <polygon fill="#fff" fill-opacity="0.6" points="40,55 72,62 64,100"/>
+        <polygon fill="#000" fill-opacity="0.55" points="40,55 64,100 30,100"/>
+        <polygon fill="#fff" fill-opacity="0.3" points="72,62 100,60 100,100 64,100"/>
     </g>
 </svg>

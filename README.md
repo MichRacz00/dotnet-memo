@@ -138,7 +138,7 @@ dotnet run --project src/MemoApp   # needs AZURE_APP_CONFIG_ENDPOINT and ENVIRON
 docker build -t memo .
 ```
 
-Deleting notes: drag any note onto the recycle bin (bottom-left) and release. While over the bin the note crumples into a paper ball; the folds and facet shading come from one reusable overlay, `wwwroot/dashboard/crumple-mask.svg`, blended over the note via `.note::after` in `sticky-notes.css`. Any new note type only needs the shared `.note` class to get the effect, with no per-type work.
+Deleting notes: drag any note onto the recycle bin (bottom-left) and release. While over the bin the note crumples into a paper ball; the folds and facet shading come from one reusable overlay, `wwwroot/dashboard/crumple-mask.svg`, layered over the note (black/white alpha, so it works on light and coloured notes) via `.note::after` in `sticky-notes.css`. Any new note type only needs the shared `.note` class to get the effect, with no per-type work.
 
 Website background: every page (login and dashboard) uses the semi-erased whiteboard image `wwwroot/images/default-background.png` as its base background via `wwwroot/index.css`; a user's uploaded custom background (`GET /ui/background`) overrides it on the dashboard.
 

@@ -23,7 +23,7 @@
 
 /*
  * Crumple overlay: dashboard/crumple-mask.svg (facets with different tones, dark fold lines on their
- * shared edges) is blended over whatever the note looks like (overlay blend), so any element with the
+ * shared edges) is layered over whatever the note looks like (black/white alpha, so it works on light and coloured notes), so any element with the
  * .note class gets the crumple effect with no per-note-type work. Fades in while .crumbling.
  */
 .note::after {
@@ -33,7 +33,6 @@
     pointer-events: none;
     opacity: 0;
     background: url("/dashboard/crumple-mask.svg") center / 100% 100% no-repeat;
-    mix-blend-mode: overlay;
     transition: opacity 0.4s ease-out;
 }
 .note.crumbling::after {
