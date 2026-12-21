@@ -67,6 +67,8 @@ function makeNoteDraggable(noteDiv, noteData) {
         const shiftX = event.clientX - rect.left;
         const shiftY = event.clientY - rect.top;
         let overBin = false;
+        noteDiv.style.setProperty("--ball-dx", (shiftX - noteDiv.offsetWidth / 2) + "px");
+        noteDiv.style.setProperty("--ball-dy", (shiftY - noteDiv.offsetHeight / 2) + "px");
 
         noteDiv.setPointerCapture(event.pointerId);
         noteDiv.classList.add("dragging");
