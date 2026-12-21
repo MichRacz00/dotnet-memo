@@ -1,20 +1,54 @@
-.note button {
-    position: absolute;
-    top: 5px;
-    right: 5px;
-    border: none;
-    background: transparent;
-    cursor: pointer;
-    font-size: 40px;
-    font-weight: bold;
-    line-height: 1;
-    padding: 0;
-    color: #a00;
-    margin-top: -5px;
+.note {
+    touch-action: none;
+    user-select: none;
+    transform-origin: center;
 }
 
-.note button:hover {
-    color: #ff0000;
+.note.dragging {
+    z-index: 900;
+}
+
+/* Crumple into the bin while hovering over it */
+.note.crumbling {
+    transform: scale(0.35) rotate(-18deg) skew(8deg, -6deg);
+    filter: brightness(0.85) contrast(1.2);
+    opacity: 0.85;
+    transition: transform 0.35s ease-in, filter 0.35s ease-in, opacity 0.35s ease-in;
+}
+
+.note.crumbling-out {
+    transform: scale(0) rotate(-40deg);
+    opacity: 0;
+    transition: transform 0.25s ease-in, opacity 0.25s ease-in;
+}
+
+.recycle-bin {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
+    width: 96px;
+    height: 96px;
+    z-index: 800;
+    transition: transform 0.2s ease;
+    filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+}
+
+.recycle-bin svg {
+    width: 100%;
+    height: 100%;
+}
+
+.recycle-bin .bin-paper {
+    display: none;
+}
+
+.recycle-bin.active {
+    transform: scale(1.15);
+    filter: drop-shadow(0 0 10px rgba(0, 120, 215, 0.9));
+}
+
+.recycle-bin.full .bin-paper {
+    display: inline;
 }
 
 .note h4 {

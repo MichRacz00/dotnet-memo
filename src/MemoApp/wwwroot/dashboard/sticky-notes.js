@@ -22,26 +22,12 @@ function createStickyNote(noteData) {
     noteDiv.style.left = noteData.x + "px";
     noteDiv.style.top = noteData.y + "px";
 
-    const deleteBtn = document.createElement("button");
-    deleteBtn.innerText = "×";
-    deleteBtn.addEventListener("click", async (e) => {
-        e.stopPropagation();
-        document.body.removeChild(noteDiv);
-
-        try {
-            await fetch(`/memo/${noteData.id}`, { method: "DELETE" });
-        } catch (err) {
-            console.error("Failed to delete memo:", err);
-        }
-    });
-
     const title = document.createElement("h4");
     title.innerText = noteData.title;
 
     const content = document.createElement("p");
     content.innerText = noteData.content;
 
-    noteDiv.appendChild(deleteBtn);
     noteDiv.appendChild(title);
     noteDiv.appendChild(content);
 
@@ -50,38 +36,76 @@ function createStickyNote(noteData) {
     makeNoteDraggable(noteDiv, noteData);
 }
 
-// Function to make a note draggable (same as before)
+const recycleBin = document.getElementById("recycleBin");
+
+function isOverBin(clientX, clientY) {
+    const r = recycleBin.getBoundingClientRect();
+    return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
+}
+
+async function deleteNote(noteDiv, noteData) {
+    noteDiv.classList.remove("crumbling");
+    noteDiv.classList.add("crumbling-out");
+    recycleBin.classList.remove("active");
+    recycleBin.classList.add("full");
+
+    setTimeout(() => noteDiv.remove(), 250);
+
+    try {
+        await fetch(`/memo/${noteData.id}`, { method: "DELETE" });
+    } catch (err) {
+        console.error("Failed to delete memo:", err);
+    }
+}
+
+// Make a note draggable with pointer events (mouse, touch, pen)
 function makeNoteDraggable(noteDiv, noteData) {
-    noteDiv.onmousedown = function(event) {
-        let shiftX = event.clientX - noteDiv.getBoundingClientRect().left;
-        let shiftY = event.clientY - noteDiv.getBoundingClientRect().top;
+    noteDiv.onpointerdown = function(event) {
+        if (event.pointerType === "mouse" && event.button !== 0) return;
 
-        function moveAt(pageX, pageY) {
-            noteDiv.style.left = pageX - shiftX + "px";
-            noteDiv.style.top = pageY - shiftY + "px";
-        }
+        const rect = noteDiv.getBoundingClientRect();
+        const shiftX = event.clientX - rect.left;
+        const shiftY = event.clientY - rect.top;
+        let overBin = false;
 
-        function onMouseMove(event) {
-            moveAt(event.pageX, event.pageY);
-        }
+        noteDiv.setPointerCapture(event.pointerId);
+        noteDiv.classList.add("dragging");
 
-        document.addEventListener("mousemove", onMouseMove);
+        noteDiv.onpointermove = function(e) {
+            noteDiv.style.left = e.pageX - shiftX + "px";
+            noteDiv.style.top = e.pageY - shiftY + "px";
 
-        noteDiv.onmouseup = function() {
-            document.removeEventListener("mousemove", onMouseMove);
-            noteDiv.onmouseup = null;
+            overBin = isOverBin(e.clientX, e.clientY);
+            noteDiv.classList.toggle("crumbling", overBin);
+            recycleBin.classList.toggle("active", overBin);
+        };
 
+        const finish = function(e) {
+            noteDiv.onpointermove = null;
+            noteDiv.onpointerup = null;
+            noteDiv.onpointercancel = null;
+            noteDiv.classList.remove("dragging");
+            recycleBin.classList.remove("active");
+
+            if (e.type === "pointerup" && overBin) {
+                deleteNote(noteDiv, noteData);
+                return;
+            }
+
+            noteDiv.classList.remove("crumbling");
             noteData.x = parseInt(noteDiv.style.left);
             noteData.y = parseInt(noteDiv.style.top);
             updateCoordinates(noteData);
         };
+
+        noteDiv.onpointerup = finish;
+        noteDiv.onpointercancel = finish;
     };
 
     noteDiv.ondragstart = function() {
         return false;
     };
 }
-
 async function updateCoordinates(noteData) {
     await fetch("/memo/coordinates", {
         method: "PATCH",

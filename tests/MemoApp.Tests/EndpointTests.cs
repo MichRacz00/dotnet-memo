@@ -136,6 +136,13 @@ public class EndpointTests : IClassFixture<TestAppFactory>
     }
 
     [Fact]
+    public async Task Dashboard_HasRecycleBin()
+    {
+        var html = await _factory.CreateUserClient("u1").GetStringAsync("/dashboard");
+        Assert.Contains("id=\"recycleBin\"", html);
+    }
+
+    [Fact]
     public async Task Memos_CreateListUpdateDelete_AreScopedToUser()
     {
         var alice = _factory.CreateUserClient("alice");
