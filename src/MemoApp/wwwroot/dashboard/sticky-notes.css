@@ -21,25 +21,21 @@
     transition: transform 0.4s cubic-bezier(0.5, 1.6, 0.6, 1), translate 0.4s ease-in, clip-path 0.4s ease-in, filter 0.4s ease-in;
 }
 
-/* Facet shading and sharp creases that fade in as the paper crumples */
+/*
+ * Crumple overlay: dashboard/crumple-mask.svg (facets with different tones, dark fold lines on their
+ * shared edges) is blended over whatever the note looks like (overlay blend), so any element with the
+ * .note class gets the crumple effect with no per-note-type work. Fades in while .crumbling.
+ */
 .note::after {
     content: "";
     position: absolute;
     inset: 0;
     pointer-events: none;
     opacity: 0;
+    background: url("/dashboard/crumple-mask.svg") center / 100% 100% no-repeat;
+    mix-blend-mode: overlay;
     transition: opacity 0.4s ease-out;
-    background:
-        linear-gradient(152deg, transparent 0 31%, rgba(0, 0, 0, 0.55) 31% 32%, transparent 32% 100%),
-        linear-gradient(28deg, transparent 0 57%, rgba(0, 0, 0, 0.5) 57% 58.2%, transparent 58.2% 100%),
-        linear-gradient(95deg, transparent 0 44%, rgba(0, 0, 0, 0.45) 44% 45%, transparent 45% 100%),
-        linear-gradient(60deg, transparent 0 20%, rgba(0, 0, 0, 0.4) 20% 21%, transparent 21% 100%),
-        linear-gradient(130deg, transparent 0 72%, rgba(0, 0, 0, 0.45) 72% 73.2%, transparent 73.2% 100%),
-        linear-gradient(115deg, rgba(0, 0, 0, 0.3) 0 22%, rgba(255, 255, 255, 0.35) 22% 41%, rgba(0, 0, 0, 0.12) 41% 63%, rgba(255, 255, 255, 0.3) 63% 100%),
-        linear-gradient(32deg, rgba(0, 0, 0, 0.22) 0 28%, rgba(255, 255, 255, 0.25) 28% 52%, rgba(0, 0, 0, 0.3) 52% 76%, rgba(255, 255, 255, 0.2) 76% 100%),
-        linear-gradient(170deg, rgba(255, 255, 255, 0.2) 0 35%, rgba(0, 0, 0, 0.2) 35% 66%, rgba(255, 255, 255, 0.3) 66% 100%);
 }
-
 .note.crumbling::after {
     opacity: 1;
     transition: opacity 0.35s ease-in 0.1s;

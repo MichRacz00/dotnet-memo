@@ -138,6 +138,8 @@ dotnet run --project src/MemoApp   # needs AZURE_APP_CONFIG_ENDPOINT and ENVIRON
 docker build -t memo .
 ```
 
+Deleting notes: drag any note onto the recycle bin (bottom-left) and release. While over the bin the note crumples into a paper ball; the folds and facet shading come from one reusable overlay, `wwwroot/dashboard/crumple-mask.svg`, blended over the note via `.note::after` in `sticky-notes.css`. Any new note type only needs the shared `.note` class to get the effect, with no per-type work.
+
 Website background: every page (login and dashboard) uses the semi-erased whiteboard image `wwwroot/images/default-background.png` as its base background via `wwwroot/index.css`; a user's uploaded custom background (`GET /ui/background`) overrides it on the dashboard.
 
 At startup the app loads settings from **Azure App Configuration** (keys without a label, overridden by the `ENVIRONMENT` label; Key Vault references are resolved). Settings are bound to validated, strongly-typed options (fail-fast at startup): `AzureAd:ClientId`, `AzureAd:ClientSecret` (Key Vault reference), `AzureAd:TenantId`, `AzureAd:PostLogoutRedirectUri`, `KeyVault:Endpoint`, `Cosmos:Endpoint` (optional `Cosmos:Database`, `Cosmos:Container`), `Storage:BlobEndpoint` and `Upload:MaxRequestSizeBytes`. Bootstrap env vars are `AZURE_APP_CONFIG_ENDPOINT` and `ENVIRONMENT`. Sign-in uses Entra ID OpenID Connect (callback `/login/oauth2/code`).
