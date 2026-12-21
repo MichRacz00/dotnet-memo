@@ -120,7 +120,7 @@ If the `ENTRA_TENANT_ID` / `ENTRA_AUTOMATION_CLIENT_ID` variables (or secrets) a
 
 ### Application deployment (Publish and Release)
 
-On every push to `main`, `publish-and-release.yml` builds and tests the app, pushes `ghcr.io/<repo>` tagged with the release version, the commit SHA and `latest`, then its `deploy` job (environment `production`, same `AZURE_*` variables) restarts the latest revision of `memo` in `rg-production-memo` with `az containerapp revision restart`. The app always runs `ghcr.io/<repo>:latest` (the provisioning workflow pins it). Caveat: Azure does not document that a restart re-pulls an already cached `latest` image; if stale code appears, create a new revision with `az containerapp update --image ghcr.io/<repo>:latest --revision-suffix <unique>`.
+On every push to `main` (or a manual *Run workflow* from the Actions tab, `workflow_dispatch`), `publish-and-release.yml` builds and tests the app, pushes `ghcr.io/<repo>` tagged with the release version, the commit SHA and `latest`, then its `deploy` job (environment `production`, same `AZURE_*` variables) restarts the latest revision of `memo` in `rg-production-memo` with `az containerapp revision restart`. The app always runs `ghcr.io/<repo>:latest` (the provisioning workflow pins it). Caveat: Azure does not document that a restart re-pulls an already cached `latest` image; if stale code appears, create a new revision with `az containerapp update --image ghcr.io/<repo>:latest --revision-suffix <unique>`. Both jobs are guarded with `github.ref == 'refs/heads/main'`, so a manual dispatch from another branch does nothing (no release, no `latest`, no deploy).
 
 ### Bicep Structure
 
