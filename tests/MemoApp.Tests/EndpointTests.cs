@@ -121,6 +121,7 @@ public class EndpointTests : IClassFixture<TestAppFactory>
     [InlineData("/index.html")]
     [InlineData("/css/app.css")]
     [InlineData("/css/tokens.css")]
+    [InlineData("/favicon.svg")]
     [InlineData("/login-redirect.js")]
     public async Task PublicPaths_AreServedAnonymously(string path)
     {
