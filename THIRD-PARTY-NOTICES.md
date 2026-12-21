@@ -2,8 +2,6 @@
 
 ## Recycle bin icons
 
-`src/MemoApp/wwwroot/images/User-trash.svg` (empty) and `User-trash-full.svg` (full) are the
-"user-trash" icons from the Tango Desktop Project, released into the public domain.
-Sources: https://commons.wikimedia.org/wiki/File:User-trash.svg and
-https://commons.wikimedia.org/wiki/File:User-trash-full.svg
-No Microsoft Windows artwork is used.
+`src/MemoApp/wwwroot/images/recycle-bin-empty.webp` and `recycle-bin-full.webp` are Microsoft Windows 10
+Recycle Bin artwork (Microsoft proprietary), supplied by the repository owner. They are not covered by
+this repository's license and are used at the owner's discretion.

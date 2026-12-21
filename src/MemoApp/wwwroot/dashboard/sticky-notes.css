@@ -61,18 +61,23 @@
     inset: 0;
     width: 100%;
     height: 100%;
+    object-fit: contain;
     pointer-events: none;
+    user-select: none;
 }
 
 .recycle-bin .bin-full {
     display: none;
 }
 
-.recycle-bin.full .bin-empty {
+/* Shows the full bin while a note hovers over it and after something was deleted */
+.recycle-bin.full .bin-empty,
+.recycle-bin.active .bin-empty {
     display: none;
 }
 
-.recycle-bin.full .bin-full {
+.recycle-bin.full .bin-full,
+.recycle-bin.active .bin-full {
     display: block;
 }
 
