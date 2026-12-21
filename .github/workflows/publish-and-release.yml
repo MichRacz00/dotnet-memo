@@ -7,9 +7,12 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   publish-and-release:
+    # Manual runs from other branches must not publish :latest, tag a release or deploy.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write   # To create tags and releases
@@ -69,6 +72,7 @@ jobs:
 
   deploy:
     needs: publish-and-release
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: production
