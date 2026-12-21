@@ -120,7 +120,7 @@ If the `ENTRA_TENANT_ID` / `ENTRA_AUTOMATION_CLIENT_ID` variables (or secrets) a
 
 ### Application deployment (Publish and Release)
 
-On every push to `main`, `publish-and-release.yml` builds and tests the app, pushes `ghcr.io/<repo>` tagged with the release version, the commit SHA and `latest`, then its `deploy` job (environment `production`, same `AZURE_*` variables) runs `az containerapp update --image ghcr.io/<repo>:<sha>` on `memo` in `rg-production-memo`. The unique SHA tag creates a new revision that pulls the new image, and the job fails unless that revision becomes `Healthy` and `Running`. Re-running the provisioning workflow keeps the image the app currently runs instead of resetting it to `latest`.
+On every push to `main`, `publish-and-release.yml` builds and tests the app, pushes `ghcr.io/<repo>` tagged with the release version, the commit SHA and `latest`, then its `deploy` job (environment `production`, same `AZURE_*` variables) restarts the latest revision of `memo` in `rg-production-memo` with `az containerapp revision restart`. The app always runs `ghcr.io/<repo>:latest` (the provisioning workflow pins it). Caveat: Azure does not document that a restart re-pulls an already cached `latest` image; if stale code appears, create a new revision with `az containerapp update --image ghcr.io/<repo>:latest --revision-suffix <unique>`.
 
 ### Bicep Structure
 
