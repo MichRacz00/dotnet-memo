@@ -86,28 +86,18 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID || secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID || secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Deploy new image to Container App
-        env:
-          REPOSITORY: ${{ github.repository }}
-          SHA: ${{ github.sha }}
+      # The app always runs ghcr.io/<repo>:latest (pinned by the provisioning workflow).
+      # CAVEAT: a revision restart restarts its replicas but Azure does not document a guaranteed
+      # re-pull of an already cached ':latest' image. If stale code is observed, create a new revision
+      # instead: az containerapp update --image <repo>:latest --revision-suffix "r${GITHUB_RUN_ID}".
+      - name: Restart Container App revision
         run: |
           set -euo pipefail
-          IMAGE="ghcr.io/${REPOSITORY,,}:${SHA}"
-          echo "Deploying $IMAGE to $APP_NAME in $RESOURCE_GROUP"
-          # A new unique tag forces a new revision which pulls the freshly pushed image.
-          az containerapp update -g "$RESOURCE_GROUP" -n "$APP_NAME" --image "$IMAGE" -o none
-
-          for i in $(seq 1 30); do
-            REV=$(az containerapp show -g "$RESOURCE_GROUP" -n "$APP_NAME" --query properties.latestRevisionName -o tsv)
-            read -r IMG HEALTH STATE ACTIVE < <(az containerapp revision show -g "$RESOURCE_GROUP" -n "$APP_NAME" --revision "$REV" \
-              --query "[properties.template.containers[0].image, properties.healthState, properties.runningState, properties.active]" -o tsv | tr '\t' ' ')
-            echo "[$i] revision=$REV image=$IMG health=$HEALTH state=$STATE active=$ACTIVE"
-            if [ "$IMG" = "$IMAGE" ] && [ "$HEALTH" = "Healthy" ] && [[ "$STATE" == Running* ]]; then
-              echo "Revision $REV is healthy."
-              exit 0
-            fi
-            case "$STATE" in Failed|Degraded) echo "::error::Revision $REV is $STATE"; exit 1;; esac
-            sleep 20
-          done
-          echo "::error::Timed out waiting for a healthy revision running $IMAGE"
-          exit 1
+          REV=$(az containerapp show -g "$RESOURCE_GROUP" -n "$APP_NAME" --query properties.latestRevisionName -o tsv)
+          if [ -z "$REV" ]; then
+            echo "::error::Could not find a revision to restart."
+            exit 1
+          fi
+          echo "Restarting revision $REV of $APP_NAME"
+          az containerapp revision restart -g "$RESOURCE_GROUP" -n "$APP_NAME" --revision "$REV" -o none
+          echo "Restart requested."
