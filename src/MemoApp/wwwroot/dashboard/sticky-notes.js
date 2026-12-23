@@ -76,69 +76,25 @@ function makeNoteDraggable(noteDiv, noteData) {
         const shiftX = event.clientX - rect.left;
         const shiftY = event.clientY - rect.top;
         let overBin = false;
-        let done = false;
-        // Virtual cursor: confined to the viewport and, on the left, to the rail's right edge (like a screen edge).
-        let vx = event.clientX;
-        let vy = event.clientY;
-        const minX = () => Math.ceil(sideRail.getBoundingClientRect().right);
-        const cursor = document.createElement("div");
-        cursor.className = "drag-cursor";
         noteDiv.style.setProperty("--ball-dx", (shiftX - noteDiv.offsetWidth / 2) + "px");
         noteDiv.style.setProperty("--ball-dy", (shiftY - noteDiv.offsetHeight / 2) + "px");
 
         noteDiv.setPointerCapture(event.pointerId);
         noteDiv.classList.add("dragging");
 
-        // A mouse is locked to the page while dragging so it cannot leave the window (e.g. onto a second monitor);
-        // the real cursor is hidden and replaced by .drag-cursor. If the lock is unavailable or denied, the
-        // pointer stays captured and its position is clamped instead.
-        const locked = () => document.pointerLockElement === noteDiv;
-        if (event.pointerType === "mouse" && noteDiv.requestPointerLock) {
-            try {
-                Promise.resolve(noteDiv.requestPointerLock()).catch(() => {});
-            } catch { /* fall back to clamping */ }
-        }
-
-        // Releasing the lock (Escape) or losing focus ends the drag like a release.
-        let wasLocked = false;
-        const onLockChange = () => {
-            if (locked()) wasLocked = true;
-            else if (wasLocked) finish({ type: "pointercancel" });
-        };
-        const onBlur = () => finish({ type: "pointercancel" });
-        document.addEventListener("pointerlockchange", onLockChange);
-        window.addEventListener("blur", onBlur);
-
         noteDiv.onpointermove = function(e) {
-            if (locked()) {
-                vx += e.movementX;
-                vy += e.movementY;
-                if (!cursor.isConnected) document.body.appendChild(cursor);
-            } else {
-                vx = e.clientX;
-                vy = e.clientY;
-            }
-            vx = Math.min(Math.max(vx, minX()), window.innerWidth - 1);
-            vy = Math.min(Math.max(vy, 0), window.innerHeight - 1);
-            cursor.style.left = vx + "px";
-            cursor.style.top = vy + "px";
-
-            overBin = isOverBin(vx, vy);
-            // The note keeps its grab offset from the virtual cursor and may extend past the edges; over the bin
-            // it shrinks into a ball centred on the cursor.
-            noteDiv.style.left = vx + window.scrollX - shiftX + "px";
-            noteDiv.style.top = vy + window.scrollY - shiftY + "px";
+            overBin = isOverBin(e.clientX, e.clientY);
+            // The pointer driving the note stops at the rail's edge (like a screen edge) while the note keeps its grab
+            // offset, so it can slide partly under the rail and follows again without lag when the mouse comes back.
+            // Over the bin the note shrinks into a ball centred on the cursor, so it follows the raw pointer.
+            const pointerX = overBin ? e.clientX : Math.max(e.clientX, Math.ceil(sideRail.getBoundingClientRect().right));
+            noteDiv.style.left = e.pageX + (pointerX - e.clientX) - shiftX + "px";
+            noteDiv.style.top = e.pageY - shiftY + "px";
             noteDiv.classList.toggle("crumbling", overBin);
             recycleBin.classList.toggle("active", overBin);
         };
 
         const finish = function(e) {
-            if (done) return;
-            done = true;
-            document.removeEventListener("pointerlockchange", onLockChange);
-            window.removeEventListener("blur", onBlur);
-            document.exitPointerLock();
-            cursor.remove();
             noteDiv.onpointermove = null;
             noteDiv.onpointerup = null;
             noteDiv.onpointercancel = null;
