@@ -127,6 +127,10 @@ Every note is `<div class="note StickyNote">`. `.note` provides positioning, dra
 
 Fixed bottom-left drop target. States: `.active` (note hovering, glow) and `.full`. Behaviour in `dashboard/sticky-notes.js`.
 
+### Clean up notes
+
+The plain `.btn` first in the fixed top-right `.chrome-corner` cascades the active board's notes (`cleanUpNotes` in `dashboard/sticky-notes.js`): the first note in DOM/creation order lands at 20% x / 20% y of the viewport, each next one 3.5% further right and down. Stacking uses the `--stack` custom property (`.note { z-index: var(--stack, auto) }`, first note highest); `.note.dragging` still wins while dragging. `.note.tidying` adds left/top transitions for the glide, and the new coordinates are saved with one `PATCH /memo/coordinates` per note (failures are logged).
+
 ### Side rail (boards)
 
 `<aside class="side-rail frame" id="sideRail">` is a fixed overlay (`--rail-w` wide, high `z-index`) that shifts nothing: pages and notes keep their normal page coordinates. Notes can be dragged anywhere, including under the rail (it stays on top; the dragged note keeps pointer capture, so a drag continues smoothly across it); the recycle bin sits just right of the rail. The rail that lists boards (`components/board-rail.css`): each `.board-item` has a `.btn.board-select` (`.is-active` for the current board) plus ghost `.board-action` rename/delete buttons; the green `btn-secondary` at the bottom creates a board. Naming and delete confirmation use the shared `.backdrop` + `.paper` dialog. Behaviour in `dashboard/boards.js`; the last board is remembered in `localStorage` (`memo.activeBoard`).

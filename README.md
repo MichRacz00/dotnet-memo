@@ -102,3 +102,4 @@ The UI follows a whiteboard-office design language (tokens, components, how to a
 ## Third-party notices
 
 See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+- **Clean up notes**: the button in the top right stacks the active board's notes in a cascade starting at 20% of the screen, each following note 3.5% further right and down, the first note on top; positions are saved.
