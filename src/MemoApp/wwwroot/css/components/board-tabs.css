@@ -15,7 +15,7 @@
     --tab-fillet: 8px;
     position: fixed;
     inset: 0 auto 0 0;
-    width: var(--tabs-w);
+    width: calc(var(--tabs-w) + 12px);
     z-index: var(--z-chrome);
     display: flex;
     flex-direction: column;
@@ -41,7 +41,7 @@
     flex-direction: column;
     gap: 6px;
     min-height: 0;
-    padding: 10px 0;
+    padding: 10px 12px 10px 0;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-width: none;
@@ -59,10 +59,8 @@
     pointer-events: auto;
     cursor: pointer;
     outline: none;
-    transition: transform var(--t-med) var(--ease);
 }
 .board-tab[data-default] { --tc: var(--accent); }
-.board-tab:not(.is-selected):hover { transform: translateX(2px); }
 
 .board-tab-face {
     position: absolute;
@@ -71,7 +69,7 @@
     place-items: center;
     border-radius: 0 8px 8px 0;
     background: color-mix(in srgb, var(--tc) 82%, #000);
-    box-shadow: inset -6px 0 6px -4px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18), 2px 2px 4px rgba(0, 0, 0, 0.3);
+    box-shadow: inset -3px 0 4px -3px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.18), 2px 2px 4px rgba(0, 0, 0, 0.3);
     transition: background-color var(--t-fast);
 }
 .board-tab:not(.is-selected):hover .board-tab-face { background: color-mix(in srgb, var(--tc) 92%, #000); }
@@ -143,7 +141,7 @@
     background: color-mix(in srgb, #fff 40%, var(--desk, #c9c4b8));
     border: 1px dashed #6e777e;
     border-left: 0;
-    box-shadow: inset -6px 0 6px -4px rgba(0, 0, 0, 0.35);
+    box-shadow: inset -3px 0 4px -3px rgba(0, 0, 0, 0.25);
 }
 .board-tab-add .board-tab-initial { color: var(--accent-dark); text-shadow: none; font-size: 1.3rem; }
 .board-tab-add:hover .board-tab-face { background: #fff; }
