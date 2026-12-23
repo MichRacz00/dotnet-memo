@@ -16,18 +16,17 @@ async function loadBoardNotes(boardId) {
     memos.forEach(memo => createStickyNote(memo));
 }
 
-// The board is the positioning context for notes: coordinates are relative to it and clamped inside it,
-// so a note can never sit over the side rail.
-const board = document.getElementById("board");
+// Notes use page coordinates and may be pushed off the screen edges; the only limit is the fixed rail:
+// a note's left edge never goes under it.
+const sideRail = document.getElementById("sideRail");
 
-function clampToBoard(noteDiv) {
-    const maxX = Math.max(0, board.clientWidth - noteDiv.offsetWidth);
-    const maxY = Math.max(0, board.clientHeight - noteDiv.offsetHeight);
-    noteDiv.style.left = Math.min(Math.max(0, parseInt(noteDiv.style.left) || 0), maxX) + "px";
-    noteDiv.style.top = Math.min(Math.max(0, parseInt(noteDiv.style.top) || 0), maxY) + "px";
+function minLeft() {
+    return Math.ceil(sideRail.getBoundingClientRect().right) + 8;
 }
 
-window.addEventListener("resize", () => document.querySelectorAll(".note").forEach(clampToBoard));
+function keepOutOfRail(noteDiv) {
+    noteDiv.style.left = Math.max(minLeft(), parseInt(noteDiv.style.left) || 0) + "px";
+}
 
 // Function to create and display a sticky note
 function createStickyNote(noteData) {
@@ -49,8 +48,8 @@ function createStickyNote(noteData) {
     noteDiv.appendChild(title);
     noteDiv.appendChild(content);
 
-    board.appendChild(noteDiv);
-    clampToBoard(noteDiv); // saved coordinates may lie outside the current board size
+    document.body.appendChild(noteDiv);
+    keepOutOfRail(noteDiv); // saved coordinates may lie under the rail
 
     makeNoteDraggable(noteDiv, noteData);
 }
@@ -93,14 +92,12 @@ function makeNoteDraggable(noteDiv, noteData) {
         noteDiv.classList.add("dragging");
 
         noteDiv.onpointermove = function(e) {
-            const boardRect = board.getBoundingClientRect();
-            noteDiv.style.left = e.clientX - boardRect.left - shiftX + "px";
-            noteDiv.style.top = e.clientY - boardRect.top - shiftY + "px";
+            noteDiv.style.left = e.pageX - shiftX + "px";
+            noteDiv.style.top = e.pageY - shiftY + "px";
 
             overBin = isOverBin(e.clientX, e.clientY);
-            // While over the bin the note shrinks into a ball centred on the cursor, so its (unscaled) box
-            // must follow the cursor unclamped; the board clips any overflow.
-            if (!overBin) clampToBoard(noteDiv);
+            // Over the bin the note shrinks into a ball centred on the cursor, so its box must follow the cursor.
+            if (!overBin) keepOutOfRail(noteDiv);
             noteDiv.classList.toggle("crumbling", overBin);
             recycleBin.classList.toggle("active", overBin);
         };
@@ -148,8 +145,8 @@ newNoteButton.addEventListener("click", async () => {
     const newMemo = {
         title: titleInput.value,
         content: contentInput.value,
-        x: Math.round(board.clientWidth / 2),
-        y: Math.round(board.clientHeight / 2),
+        x: Math.round(window.innerWidth / 2),
+        y: Math.round(window.innerHeight / 2),
         type: currentNoteType,
         boardId: activeBoardId
     };

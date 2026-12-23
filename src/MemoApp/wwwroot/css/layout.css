@@ -2,35 +2,32 @@
  * Page scaffolding. Requires tokens.css and base.css.
  *
  *   .app-shell      flex row: optional .side-rail + .app-main
- *   .side-rail      boards rail column (see components/board-rail.css)
+ *   .side-rail      fixed overlay boards rail (see components/board-rail.css)
  *   .app-main       the board area (notes are positioned against the page)
  *   .center-stage   centred column used by the login page and the dashboard creation UI
  *   .chrome-corner  fixed top-right toolbar
  */
 .app-shell {
     display: flex;
-    height: 100vh;
-    overflow: hidden;
+    min-height: 100vh;
 }
 
-/* The board: notes are positioned (and clamped) relative to this box, so they can never reach the rail. */
 .app-main {
-    position: relative;
-    display: flex;
-    flex-direction: column;
     flex: 1;
     min-width: 0;
-    overflow: hidden;
 }
 
-/* Boards rail: a real layout column; the board starts at its edge. */
+/* Boards rail: an overlay fixed to the left edge; it shifts nothing. Dragged notes are kept from going under it (dashboard/sticky-notes.js). */
 .side-rail {
-    flex: none;
+    position: fixed;
+    top: var(--s-3);
+    bottom: var(--s-3);
+    left: var(--s-3);
     width: var(--rail-w);
-    margin: var(--s-3) 0 var(--s-3) var(--s-3);
     display: flex;
     flex-direction: column;
     gap: var(--s-2);
+    z-index: var(--z-chrome);
 }
 
 .center-stage {
@@ -38,12 +35,10 @@
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    min-height: 100%;
-    flex: 1;
+    min-height: 100vh;
     text-align: center;
     padding: var(--s-5);
 }
-
 .center-stage > h2 { margin-bottom: var(--s-3); }
 .center-stage > p { max-width: 500px; margin: 0 0 var(--s-5); }
 

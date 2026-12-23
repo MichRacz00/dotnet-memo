@@ -117,7 +117,7 @@ Variants `.success`, `.danger`. Add `.leaving` before removing.
 
 ### Layout
 
-`.app-shell` (row) contains `.side-rail` and `.app-main`; `.center-stage` centres content (`.is-bottom` anchors it low); `.chrome-corner` is the fixed top-right toolbar; `.stack` and `.row` are small flex helpers.
+`.app-shell` (row) contains `.side-rail` (overlay) and `.app-main`; `.center-stage` centres content (`.is-bottom` anchors it low); `.chrome-corner` is the fixed top-right toolbar; `.stack` and `.row` are small flex helpers.
 
 ### Notes: `.note` + type class
 
@@ -129,7 +129,7 @@ Fixed bottom-left drop target. States: `.active` (note hovering, glow) and `.ful
 
 ### Side rail (boards)
 
-`<aside class="side-rail frame" id="sideRail">` is a real layout column (`--rail-w` wide, not an overlay): the board (`.app-main#board`) sits beside it and clips its content. Notes and the recycle bin are positioned relative to the board and clamped inside it (also on resize and for out-of-range saved coordinates), so they never cover the rail. The rail that lists boards (`components/board-rail.css`): each `.board-item` has a `.btn.board-select` (`.is-active` for the current board) plus ghost `.board-action` rename/delete buttons; the green `btn-secondary` at the bottom creates a board. Naming and delete confirmation use the shared `.backdrop` + `.paper` dialog. Behaviour in `dashboard/boards.js`; the last board is remembered in `localStorage` (`memo.activeBoard`).
+`<aside class="side-rail frame" id="sideRail">` is a fixed overlay (`--rail-w` wide, high `z-index`) that shifts nothing: pages and notes keep their normal page coordinates. Notes can be pushed past the screen edges, but a dragged note's left edge never goes under the rail (and saved notes under it are nudged out on load); the recycle bin sits just right of the rail. The rail that lists boards (`components/board-rail.css`): each `.board-item` has a `.btn.board-select` (`.is-active` for the current board) plus ghost `.board-action` rename/delete buttons; the green `btn-secondary` at the bottom creates a board. Naming and delete confirmation use the shared `.backdrop` + `.paper` dialog. Behaviour in `dashboard/boards.js`; the last board is remembered in `localStorage` (`memo.activeBoard`).
 
 ## Interaction and motion
 
