@@ -14,7 +14,7 @@ public static class AuthenticationExtensions
     public const string LogoutPath = "/logout";
     public const string DefaultSuccessUrl = "/dashboard";
 
-    private static readonly string[] ProtectedPrefixes = ["/memo", "/dashboard", "/ui"];
+    private static readonly string[] ProtectedPrefixes = ["/memo", "/boards", "/dashboard", "/ui"];
 
     /// <summary>Entra ID (multi-tenant + personal accounts) OpenID Connect login with a cookie session.</summary>
     public static IServiceCollection AddEntraAuthentication(this IServiceCollection services)

@@ -18,7 +18,12 @@
 .note h4 { margin: 0 0 5px 0; font-size: 1rem; }
 .note p { margin: 0; white-space: pre-wrap; word-break: break-word; }
 
+/* --stack is set by "Clean up notes" so the first note ends up on top; a dragged note always wins */
+.note { z-index: var(--stack, auto); }
 .note.dragging { z-index: var(--z-dragging); }
+
+/* Smooth glide while "Clean up notes" repositions notes */
+.note.tidying { transition: left 0.5s ease-out, top 0.5s ease-out, transform 0.4s ease-out, translate 0.4s ease-out, clip-path 0.4s ease-out, filter 0.4s ease-out; }
 
 /* Crumple into an irregular paper ball while hovering over the bin */
 .note.crumbling {

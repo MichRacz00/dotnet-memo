@@ -1,7 +1,7 @@
 /* Recycle bin drop target (behaviour in dashboard/sticky-notes.js). */
 .recycle-bin {
     position: fixed;
-    left: var(--s-4);
+    left: calc(var(--tabs-w) + var(--s-5)); /* clear of the board tabs */
     bottom: var(--s-4);
     width: 96px;
     height: 96px;

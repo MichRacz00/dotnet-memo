@@ -76,7 +76,9 @@
   --t-med: 250ms;
 
   /* Layout */
-  --rail-w: 168px;
+  --spine-w: 14px;                      /* board-tabs spine along the left edge */
+  --tab-w: 40px;                        /* how far every board tab sticks out of the spine */
+  --tabs-w: calc(var(--spine-w) + var(--tab-w));
   --frame: 16px;
   --tray-h: 34px;
   --content-max: 520px;

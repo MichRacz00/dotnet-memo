@@ -8,13 +8,24 @@ public static class MemoEndpoints
     {
         var group = app.MapGroup("/memo").RequireAuthorization();
 
-        group.MapGet("/all", (ClaimsPrincipal user, IMemoRepository repo) =>
-            repo.GetAllAsync(Utilities.GetUserId(user)!));
+        group.MapGet("/all", async (string? boardId, ClaimsPrincipal user, IMemoRepository repo) =>
+        {
+            var userId = Utilities.GetUserId(user)!;
+            await BoardEndpoints.EnsureBoardsAsync(repo, userId);
+            var memos = await repo.GetAllAsync(userId);
+            return boardId is null ? memos : memos.Where(m => m.BoardId == boardId).ToList();
+        });
 
         group.MapPost("/", async (Memo newMemo, ClaimsPrincipal user, IMemoRepository repo) =>
         {
+            var userId = Utilities.GetUserId(user)!;
+            var boards = await BoardEndpoints.EnsureBoardsAsync(repo, userId);
+            if (newMemo.BoardId is not null && boards.All(b => b.Id != newMemo.BoardId))
+                return Results.BadRequest("Unknown board");
+
             newMemo.Id = Guid.NewGuid().ToString();
-            newMemo.UserId = Utilities.GetUserId(user);
+            newMemo.UserId = userId;
+            newMemo.BoardId ??= boards[0].Id;
             await repo.CreateAsync(newMemo);
             return Results.Ok(newMemo);
         });
@@ -30,6 +41,7 @@ public static class MemoEndpoints
 
             // The partition key is always the caller; never trust the body's owner.
             updatedMemo.UserId = userId;
+            updatedMemo.BoardId = existing.BoardId;
             return Results.Ok(await repo.ReplaceAsync(updatedMemo, userId));
         });
 

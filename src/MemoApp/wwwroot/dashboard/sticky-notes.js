@@ -1,14 +1,19 @@
 
-async function init() {
-    const response = await fetch("/memo/all", {
-        method: "GET"
-    });
+// Id of the board whose notes are shown; set by boards.js
+let activeBoardId = null;
+let loadToken = 0;
 
-    const allMemos = await response.json();
+async function loadBoardNotes(boardId) {
+    const token = ++loadToken;
+    activeBoardId = boardId;
+    document.querySelectorAll(".note").forEach(n => n.remove());
 
-    allMemos.forEach(memo => {
-        createStickyNote(memo);
-    });
+    const response = await fetch(`/memo/all?boardId=${encodeURIComponent(boardId)}`);
+    const memos = await response.json();
+
+    // Ignore a stale response if the user switched boards meanwhile
+    if (token !== loadToken) return;
+    memos.forEach(memo => createStickyNote(memo));
 }
 
 // Function to create and display a sticky note
@@ -33,8 +38,56 @@ function createStickyNote(noteData) {
 
     document.body.appendChild(noteDiv);
 
+    noteDiv.noteData = noteData;
     makeNoteDraggable(noteDiv, noteData);
 }
+
+// Ask the server to cascade the active board's notes (one cascade per type, coordinates computed server-side from the
+// viewport size), then reload them with GET /memo/all. The first note of each type is on top of its cascade and
+// sticky notes sit above big sheets; --stack stays below the recycle bin's z-index.
+async function cleanUpNotes() {
+    if (!activeBoardId) return;
+    const boardId = activeBoardId;
+    const response = await fetch(`/boards/${encodeURIComponent(boardId)}/cleanup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ width: window.innerWidth, height: window.innerHeight })
+    });
+    if (!response.ok) {
+        console.error(`Failed to clean up notes (${response.status})`);
+        return;
+    }
+
+    const old = new Map([...document.querySelectorAll(".note")].filter(n => n.noteData).map(n => [n.noteData.id, n]));
+    const reloaded = await fetch(`/memo/all?boardId=${encodeURIComponent(boardId)}`);
+    if (!reloaded.ok || boardId !== activeBoardId) return;
+    const memos = await reloaded.json();
+    if (boardId !== activeBoardId) return;
+
+    // Move existing elements (so the CSS transition animates) and add any that are new
+    const sheets = memos.filter(m => m.type === "BigSheet");
+    const stickies = memos.filter(m => m.type !== "BigSheet");
+    const stack = new Map();
+    [[sheets, 0], [stickies, sheets.length]].forEach(([list, base]) =>
+        list.forEach((m, i) => stack.set(m.id, Math.max(1, Math.min(base + list.length - i, 800)))));
+
+    memos.forEach(memo => {
+        let noteDiv = old.get(memo.id);
+        if (!noteDiv) {
+            createStickyNote(memo);
+            noteDiv = [...document.querySelectorAll(".note")].pop();
+        }
+        old.delete(memo.id);
+        Object.assign(noteDiv.noteData, memo);
+        noteDiv.classList.add("tidying");
+        noteDiv.style.setProperty("--stack", stack.get(memo.id));
+        noteDiv.style.left = memo.x + "px";
+        noteDiv.style.top = memo.y + "px";
+        setTimeout(() => noteDiv.classList.remove("tidying"), 600);
+    });
+    old.forEach(n => n.remove());
+}
+document.getElementById("cleanUpNotes").addEventListener("click", cleanUpNotes);
 
 const recycleBin = document.getElementById("recycleBin");
 
@@ -74,10 +127,9 @@ function makeNoteDraggable(noteDiv, noteData) {
         noteDiv.classList.add("dragging");
 
         noteDiv.onpointermove = function(e) {
+            overBin = isOverBin(e.clientX, e.clientY);
             noteDiv.style.left = e.pageX - shiftX + "px";
             noteDiv.style.top = e.pageY - shiftY + "px";
-
-            overBin = isOverBin(e.clientX, e.clientY);
             noteDiv.classList.toggle("crumbling", overBin);
             recycleBin.classList.toggle("active", overBin);
         };
@@ -116,10 +168,6 @@ async function updateCoordinates(noteData) {
     });
 }
 
-window.addEventListener("load", () => {
-    init();
-});
-
 const newNoteButton = document.getElementById("newNoteButton");
 const titleInput = document.getElementById("noteTitle");
 const contentInput = document.getElementById("noteContent");
@@ -131,7 +179,8 @@ newNoteButton.addEventListener("click", async () => {
         content: contentInput.value,
         x: Math.round(window.innerWidth / 2),
         y: Math.round(window.innerHeight / 2),
-        type: currentNoteType
+        type: currentNoteType,
+        boardId: activeBoardId
     };
 
     const response = await fetch("/memo/", {
@@ -142,7 +191,7 @@ newNoteButton.addEventListener("click", async () => {
 
     const savedMemo = await response.json();
 
-    createStickyNote(savedMemo);
+    if (savedMemo.boardId === activeBoardId) createStickyNote(savedMemo);
 
     titleInput.value = "";
     contentInput.value = "";

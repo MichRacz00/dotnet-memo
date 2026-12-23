@@ -40,6 +40,32 @@ public class FakeMemoRepository : IMemoRepository
         Items.Remove((id, userId));
         return Task.CompletedTask;
     }
+
+    public Dictionary<(string Id, string UserId), Board> Boards { get; } = new();
+
+    public Task<List<Board>> GetBoardsAsync(string userId) =>
+        Task.FromResult(Boards.Values.Where(b => b.UserId == userId).ToList());
+
+    public Task<Board?> ReadBoardAsync(string id, string userId) =>
+        Task.FromResult(Boards.GetValueOrDefault((id, userId)));
+
+    public Task CreateBoardAsync(Board board)
+    {
+        Boards.TryAdd((board.Id!, board.UserId!), board);
+        return Task.CompletedTask;
+    }
+
+    public Task<Board> ReplaceBoardAsync(Board board, string userId)
+    {
+        Boards[(board.Id!, userId)] = board;
+        return Task.FromResult(board);
+    }
+
+    public Task DeleteBoardAsync(string id, string userId)
+    {
+        Boards.Remove((id, userId));
+        return Task.CompletedTask;
+    }
 }
 
 public class FakeBackgroundStore : IBackgroundStore
@@ -52,6 +78,12 @@ public class FakeBackgroundStore : IBackgroundStore
         await content.CopyToAsync(ms);
         Blobs[blobName] = ms.ToArray();
         return $"https://storage.test/backgrounds/{blobName}";
+    }
+
+    public Task DeleteAsync(string blobName)
+    {
+        Blobs.Remove(blobName);
+        return Task.CompletedTask;
     }
 
     public Task<string?> GetReadUrlAsync(string blobName) =>
@@ -207,6 +239,13 @@ public class EndpointTests : IClassFixture<TestAppFactory>
         var response = await _factory.CreateClient().GetAsync("/images/default-background.png");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("image/png", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task StaticFiles_AreRevalidated_NotHeuristicallyCached()
+    {
+        var response = await _factory.CreateClient().GetAsync("/images/default-background.png");
+        Assert.True(response.Headers.CacheControl?.NoCache);
     }
 
     [Fact]

@@ -19,8 +19,9 @@ A sticky-note memo board: sign in, pin notes on a whiteboard, drag them around a
 
 - **Login** with Microsoft Entra ID (work, school or personal accounts).
 - **Notes**: create a *Sticky Note* or a larger *Notepad* with a title and content, and drag them anywhere on the board. Positions are saved per user.
+- **Multiple boards**: notebook-style tabs on the left edge switch between your boards (each tab shows the first letter of the board name; the title is in its tooltip; double-click the selected tab to rename). The "+" tab at the bottom creates a board and the selected non-default tab has a delete button (with confirmation; deletes the board's notes). The default board cannot be deleted (409). and the last board you used is remembered. Notes created before boards existed are moved to an automatically created default board. API: `GET/POST /boards`, `PATCH/DELETE /boards/{id}`, `POST /boards/{id}/cleanup`, `GET /memo/all?boardId=`.
 - **Recycle bin delete**: drag a note onto the recycle bin (bottom-left) and release. The note crumples into a paper ball while it is over the bin.
-- **Whiteboard background**: every page uses a semi-erased whiteboard image by default; use *Change Background* to upload your own image (up to 10 MB by default), which replaces it on the dashboard.
+- **Whiteboard background**: every page uses a semi-erased whiteboard image by default; use *Change Background* to upload your own image (up to 10 MB by default), which replaces it on the current board only. Backgrounds are per board (`?boardId=` on `/ui/background`, default board when omitted): new boards start with the default look, the default board keeps your earlier upload, and deleting a board removes its background.
 
 ## Tech stack
 
@@ -65,7 +66,7 @@ With the ASP.NET environment set to `Testing`, the app replaces Azure and Entra 
 ```
 src/MemoApp/            ASP.NET Core app
   Config/               App Configuration source, typed and validated options
-  Memos/                Memo model, Cosmos repository, /memo endpoints
+  Memos/                Memo and Board models, Cosmos repository, /memo and /boards endpoints
   Security/             Entra authentication and protected paths
   Ui/                   /ui endpoints (custom background upload and download)
   wwwroot/              Login page, dashboard, styles, scripts, images
@@ -101,3 +102,4 @@ The UI follows a whiteboard-office design language (tokens, components, how to a
 ## Third-party notices
 
 See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+- **Clean up notes**: the button in the top right cascades the active board's notes, separately for sticky notes and big sheets (the "Notepad" type). Sticky notes start at 20% / 20% of the screen and step +3.5% right and down; big sheets form a tighter, steeper cascade at the upper right (start 62% / 8%, +1.5% right, +4.5% down, left edge capped so the sheet stays on screen). The first note of each type is on top. The server computes and saves the coordinates (`POST /boards/{id}/cleanup` with `{ "width", "height" }` = viewport in pixels, 1..20000; 204, 404 for unknown/foreign boards; order per type = order of `GET /memo/all`), then the page reloads the notes from `GET /memo/all?boardId=`.

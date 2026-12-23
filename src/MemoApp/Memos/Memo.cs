@@ -33,6 +33,8 @@ public class Memo
 {
     public string? Id { get; set; }
     public string? UserId { get; set; }
+    /// <summary>Owning board; null only for memos created before boards existed (migrated lazily).</summary>
+    public string? BoardId { get; set; }
     public string? Title { get; set; }
     public string? Content { get; set; }
     public int X { get; set; }

@@ -10,11 +10,11 @@
 </head>
 <body>
     <div class="app-shell">
-        <!-- Reserved for the future multiple-boards rail; hidden until [data-enabled="true"] -->
-        <aside class="side-rail" id="sideRail" aria-label="Boards"></aside>
+        <nav class="board-tabs" id="boardTabs" role="tablist" aria-label="Boards" aria-orientation="vertical"></nav>
 
         <main class="app-main">
             <div class="chrome-corner">
+                <button class="btn" id="cleanUpNotes" title="Stack all notes of this board in a tidy cascade">Clean up notes</button>
                 <button class="btn" id="changeBackground">Change Background</button>
                 <input type="file" id="fileInput" accept="image/*" hidden />
 
@@ -40,15 +40,28 @@
                     </div>
                 </div>
             </div>
+
+            <div id="recycleBin" class="recycle-bin" title="Drop a note here to delete it" aria-label="Recycle bin">
+                <img class="bin-empty" src="/images/recycle-bin-empty.webp" alt="" draggable="false" />
+                <img class="bin-full" src="/images/recycle-bin-full.webp" alt="" draggable="false" />
+            </div>
         </main>
     </div>
 
-    <div id="recycleBin" class="recycle-bin" title="Drop a note here to delete it" aria-label="Recycle bin">
-        <img class="bin-empty" src="/images/recycle-bin-empty.webp" alt="" draggable="false" />
-        <img class="bin-full" src="/images/recycle-bin-full.webp" alt="" draggable="false" />
+    <div class="backdrop" id="boardDialog" hidden>
+        <form class="paper paper-shadow" id="boardDialogForm">
+            <h3 id="boardDialogTitle"></h3>
+            <p id="boardDialogText"></p>
+            <input class="input" type="text" id="boardDialogInput" maxlength="60" autocomplete="off" />
+            <div class="actions">
+                <button type="button" class="btn" id="boardDialogCancel">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="boardDialogOk">OK</button>
+            </div>
+        </form>
     </div>
 
     <script src="/dashboard/sticky-notes.js"></script>
+    <script src="/dashboard/boards.js"></script>
     <script src="/dashboard/script.js"></script>
     <script src="/dashboard/selection-controls.js"></script>
 </body>
