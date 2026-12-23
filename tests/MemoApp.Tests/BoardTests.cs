@@ -43,6 +43,24 @@ public class BoardTests : IClassFixture<TestAppFactory>
     }
 
     [Fact]
+    public async Task NewUser_GetsBoardNamedDefault()
+    {
+        var board = Assert.Single((await GetBoards(_factory.CreateUserClient("u-new")))!);
+        Assert.Equal(("board-default", "Default"), (board.Id, board.Name));
+    }
+
+    [Fact]
+    public async Task UserWithBoardsButNoDefault_GetsDefaultBoardFirst()
+    {
+        var other = new Board { Id = "board-x", UserId = "u-nodefault", Name = "Work", CreatedAt = DateTimeOffset.UtcNow };
+        _factory.Memos.Boards[(other.Id!, "u-nodefault")] = other;
+
+        var boards = (await GetBoards(_factory.CreateUserClient("u-nodefault")))!;
+        Assert.Equal(["board-default", "board-x"], boards.Select(b => b.Id));
+        Assert.Equal("Work", boards[1].Name);
+    }
+
+    [Fact]
     public async Task CreateRenameValidate()
     {
         var client = _factory.CreateUserClient("u-crud");

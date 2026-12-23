@@ -8,7 +8,7 @@ public class Board
 {
     public const string IdPrefix = "board-";
     public const string DefaultId = IdPrefix + "default";
-    public const string DefaultName = "My board";
+    public const string DefaultName = "Default";
     public const int MaxNameLength = 60;
 
     public string? Id { get; set; }
