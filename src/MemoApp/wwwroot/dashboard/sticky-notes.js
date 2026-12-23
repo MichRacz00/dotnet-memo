@@ -92,12 +92,13 @@ function makeNoteDraggable(noteDiv, noteData) {
         noteDiv.classList.add("dragging");
 
         noteDiv.onpointermove = function(e) {
-            noteDiv.style.left = e.pageX - shiftX + "px";
-            noteDiv.style.top = e.pageY - shiftY + "px";
-
             overBin = isOverBin(e.clientX, e.clientY);
-            // Over the bin the note shrinks into a ball centred on the cursor, so its box must follow the cursor.
-            if (!overBin) keepOutOfRail(noteDiv);
+            // The rail acts as the left screen edge: the pointer position driving the note stops at it (keeping the
+            // grab offset), so the note never follows into the rail and doesn't lag when the mouse comes back.
+            // Over the bin the note shrinks into a ball centred on the cursor, so it follows the raw pointer.
+            const pointerX = overBin ? e.clientX : Math.max(e.clientX, minLeft() + shiftX);
+            noteDiv.style.left = e.pageX + (pointerX - e.clientX) - shiftX + "px";
+            noteDiv.style.top = e.pageY - shiftY + "px";
             noteDiv.classList.toggle("crumbling", overBin);
             recycleBin.classList.toggle("active", overBin);
         };
