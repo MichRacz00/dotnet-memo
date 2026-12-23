@@ -242,6 +242,13 @@ public class EndpointTests : IClassFixture<TestAppFactory>
     }
 
     [Fact]
+    public async Task StaticFiles_AreRevalidated_NotHeuristicallyCached()
+    {
+        var response = await _factory.CreateClient().GetAsync("/images/default-background.png");
+        Assert.True(response.Headers.CacheControl?.NoCache);
+    }
+
+    [Fact]
     public async Task Background_EmptyFileIsRejected()
     {
         using var form = new MultipartFormDataContent { { new ByteArrayContent([]), "image", "bg.png" } };

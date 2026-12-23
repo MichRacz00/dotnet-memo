@@ -57,7 +57,11 @@ if (!isTesting)
 app.UseForwardedHeaders();
 app.UseAuthentication();
 app.UseProtectedPaths();
-app.UseStaticFiles();
+// no-cache = always revalidate (ETag), so a rebuilt dashboard is never served from a stale browser cache
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = "no-cache"
+});
 app.UseAuthorization();
 
 app.MapGet("/", () => Page(app.Environment, "index.html"));
