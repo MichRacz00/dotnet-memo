@@ -21,7 +21,7 @@ wwwroot/
     app.css                   Single entry point: @imports everything in order
     tokens.css                All design tokens (the only file with raw colours)
     base.css                  Resets and element defaults
-    layout.css                .app-shell, .side-rail, .app-main, .center-stage, .chrome-corner
+    layout.css                .app-shell, .board-tabs, .app-main, .center-stage, .chrome-corner
     components/
       button.css              .btn and variants
       input.css               .input, .field
@@ -58,7 +58,7 @@ All in `css/tokens.css` under `:root`.
 | Spacing | `--s-1` 4px, `--s-2` 8, `--s-3` 12, `--s-4` 16, `--s-5` 24, `--s-6` 32, `--s-7` 48 |
 | Fonts | `--font-ui` (UI text), `--font-hand` (notes, paper headings), `--font-mono` |
 | Motion | `--ease`, `--t-fast` 120ms, `--t-med` 250ms |
-| Layout | `--rail-w`, `--frame`, `--tray-h`, `--content-max` |
+| Layout | `--spine-w`, `--tab-w`, `--tabs-w`, `--frame`, `--tray-h`, `--content-max` |
 | Stacking | `--z-notes`, `--z-dragging` 900, `--z-bin` 800, `--z-chrome` 1000, `--z-overlay` 2500, `--z-toast` 4000 |
 
 ### Overriding the palette
@@ -117,7 +117,7 @@ Variants `.success`, `.danger`. Add `.leaving` before removing.
 
 ### Layout
 
-`.app-shell` (row) contains `.side-rail` (overlay) and `.app-main`; `.center-stage` centres content (`.is-bottom` anchors it low); `.chrome-corner` is the fixed top-right toolbar; `.stack` and `.row` are small flex helpers.
+`.app-shell` (row) contains `.app-main` (the `.board-tabs` overlay is fixed and shifts nothing); `.center-stage` centres content (`.is-bottom` anchors it low); `.chrome-corner` is the fixed top-right toolbar; `.stack` and `.row` are small flex helpers.
 
 ### Notes: `.note` + type class
 
@@ -131,9 +131,9 @@ Fixed bottom-left drop target. States: `.active` (note hovering, glow) and `.ful
 
 The plain `.btn` first in the fixed top-right `.chrome-corner` cascades the active board's notes (`cleanUpNotes` in `dashboard/sticky-notes.js`). The server computes the coordinates (`POST /boards/{id}/cleanup`, viewport size in the body); the page then reloads the notes with `GET /memo/all?boardId=`. Sticky notes and big sheets form separate cascades: sticky notes start at 20% / 20% of the viewport and step +3.5% / +3.5%; big sheets ("Notepad") sit at the upper right, start 62% / 8%, step +1.5% / +4.5% (left edge capped to keep the sheet on screen). Constants live in `BoardEndpoints` (`StickyCascade`, `SheetCascade`). Stacking uses the `--stack` custom property (`.note { z-index: var(--stack, auto) }`, first of a type highest, stickies above sheets, capped below the bin); `.note.dragging` still wins while dragging. `.note.tidying` adds left/top transitions so notes glide to their new place.
 
-### Side rail (boards)
+### Board tabs
 
-`<aside class="side-rail frame" id="sideRail">` is a fixed overlay (`--rail-w` wide, high `z-index`) that shifts nothing: pages and notes keep their normal page coordinates. Notes can be dragged anywhere, including under the rail (it stays on top; the dragged note keeps pointer capture, so a drag continues smoothly across it); the recycle bin sits just right of the rail. The rail that lists boards (`components/board-rail.css`): each `.board-item` has a `.btn.board-select` (`.is-active` for the current board) plus ghost `.board-action` rename/delete buttons; the green `btn-secondary` at the bottom creates a board. Naming and delete confirmation use the shared `.backdrop` + `.paper` dialog. Behaviour in `dashboard/boards.js`; the last board is remembered in `localStorage` (`memo.activeBoard`).
+`<nav class="board-tabs" id="boardTabs">` (`components/board-tabs.css`) is a fixed overlay: a thin aluminium spine (`--spine-w`) runs down the left edge and every board is a tab sticking `--tab-w` out of it. All tabs have the same width; the selected one (`.is-selected`) is one piece with the spine (same fill, the spine edge is interrupted, inside corners filleted via `::before/::after`) and has a coloured edge. Unselected tabs are recessed coloured slivers. Each tab shows only the first letter of the board name (full name in `title`); all tabs are green (`--accent-2`) except the default board's (`data-default`, blue `--accent`). The selected non-default tab has a small `.board-tab-close`; the dashed `.board-tab-add` tab ('+') is last. The overlay ignores pointer events except the tabs, so notes can be dragged anywhere, even under it; the recycle bin sits just right of it. Naming and delete confirmation use the shared `.backdrop` + `.paper` dialog. Behaviour in `dashboard/boards.js`; double-click the selected tab to rename; the last board is remembered in `localStorage` (`memo.activeBoard`). The default board (`board-default`) cannot be deleted in the UI or the API.
 
 ## Interaction and motion
 
