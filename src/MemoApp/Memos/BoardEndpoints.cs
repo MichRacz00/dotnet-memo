@@ -96,6 +96,7 @@ public static class BoardEndpoints
             var userId = Utilities.GetUserId(user)!;
             var boards = await EnsureBoardsAsync(repo, userId);
             if (boards.All(b => b.Id != id)) return Results.NotFound();
+            if (id == Board.DefaultId) return Results.Conflict("The default board cannot be deleted");
             if (boards.Count == 1) return Results.Conflict("The last board cannot be deleted");
 
             foreach (var memo in (await repo.GetAllAsync(userId)).Where(m => m.BoardId == id))

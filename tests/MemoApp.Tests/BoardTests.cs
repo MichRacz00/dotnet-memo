@@ -105,6 +105,20 @@ public class BoardTests : IClassFixture<TestAppFactory>
     }
 
     [Fact]
+    public async Task DefaultBoard_CannotBeDeleted_EvenWithOtherBoards()
+    {
+        var client = _factory.CreateUserClient("u-default");
+        var first = (await GetBoards(client))![0];
+        Assert.Equal(Board.DefaultId, first.Id);
+        await CreateBoard(client, "Other");
+        await CreateMemo(client, first.Id);
+
+        Assert.Equal(HttpStatusCode.Conflict, (await client.DeleteAsync($"/boards/{first.Id}")).StatusCode);
+        Assert.Equal(2, (await GetBoards(client))!.Count);
+        Assert.Single((await client.GetFromJsonAsync<List<Memo>>($"/memo/all?boardId={first.Id}", Database.JsonOptions))!);
+    }
+
+    [Fact]
     public async Task Boards_AreScopedToUser()
     {
         var alice = _factory.CreateUserClient("u-alice");

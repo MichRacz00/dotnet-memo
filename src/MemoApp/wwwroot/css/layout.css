@@ -1,8 +1,8 @@
 /*
  * Page scaffolding. Requires tokens.css and base.css.
  *
- *   .app-shell      flex row: optional .side-rail + .app-main
- *   .side-rail      fixed overlay boards rail (see components/board-rail.css)
+ *   .app-shell      flex row wrapper around .app-main
+ *   .board-tabs     fixed overlay with the board tabs (see components/board-tabs.css); shifts nothing
  *   .app-main       the board area (notes are positioned against the page)
  *   .center-stage   centred column used by the login page and the dashboard creation UI
  *   .chrome-corner  fixed top-right toolbar
@@ -15,19 +15,6 @@
 .app-main {
     flex: 1;
     min-width: 0;
-}
-
-/* Boards rail: an overlay fixed to the left edge; it shifts nothing. Dragged notes are kept from going under it (dashboard/sticky-notes.js). */
-.side-rail {
-    position: fixed;
-    top: var(--s-3);
-    bottom: var(--s-3);
-    left: var(--s-3);
-    width: var(--rail-w);
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-2);
-    z-index: var(--z-chrome);
 }
 
 .center-stage {

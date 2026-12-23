@@ -1,7 +1,7 @@
-// Boards: side rail with switch / create / rename / delete. Notes are loaded by sticky-notes.js.
-const boardList = document.getElementById("boardList");
-const addBoardButton = document.getElementById("addBoard");
+// Boards: notebook-style tabs with switch / create / delete (double-click the selected tab to rename). Notes are loaded by sticky-notes.js.
+const boardTabs = document.getElementById("boardTabs");
 const ACTIVE_BOARD_KEY = "memo.activeBoard";
+const DEFAULT_BOARD_ID = "board-default";
 
 let boards = [];
 
@@ -57,35 +57,59 @@ async function api(method, url, body) {
 }
 
 function renderBoards() {
-    boardList.replaceChildren();
+    const list = document.createElement("div");
+    list.className = "board-tab-list";
+
     boards.forEach(board => {
-        const item = document.createElement("li");
-        item.className = "board-item";
+        const selected = board.id === activeBoardId;
+        const tab = document.createElement("div");
+        tab.className = "board-tab" + (selected ? " is-selected" : "");
+        tab.setAttribute("role", "tab");
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        tab.title = board.name;
+        if (board.id === DEFAULT_BOARD_ID) tab.dataset.default = "";
 
-        const select = document.createElement("button");
-        select.className = "btn board-select" + (board.id === activeBoardId ? " is-active" : "");
-        select.textContent = board.name;
-        select.title = board.name;
-        select.onclick = () => switchBoard(board.id);
+        const face = document.createElement("div");
+        face.className = "board-tab-face";
+        const initial = document.createElement("span");
+        initial.className = "board-tab-initial";
+        initial.textContent = ([...board.name][0] ?? "?").toUpperCase();
+        face.appendChild(initial);
+        tab.appendChild(face);
 
-        const rename = document.createElement("button");
-        rename.className = "btn btn-ghost board-action";
-        rename.textContent = "✎";
-        rename.title = "Rename board";
-        rename.onclick = () => renameBoard(board);
+        if (selected && board.id !== DEFAULT_BOARD_ID) {
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "board-tab-close";
+            remove.textContent = "\u00d7";
+            remove.title = "Delete board";
+            remove.setAttribute("aria-label", `Delete board ${board.name}`);
+            remove.onclick = e => { e.stopPropagation(); deleteBoard(board); };
+            tab.appendChild(remove);
+        }
 
-        const remove = document.createElement("button");
-        remove.className = "btn btn-ghost board-action";
-        remove.textContent = "🗑";
-        remove.title = "Delete board";
-        remove.disabled = boards.length <= 1;
-        remove.onclick = () => deleteBoard(board);
-
-        item.append(select, rename, remove);
-        boardList.appendChild(item);
+        tab.onclick = () => { if (!selected) switchBoard(board.id); };
+        tab.ondblclick = () => { if (selected) renameBoard(board); };
+        tab.onkeydown = e => {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (!selected) switchBoard(board.id); }
+        };
+        list.appendChild(tab);
     });
-}
 
+    const add = document.createElement("div");
+    add.className = "board-tab board-tab-add";
+    add.setAttribute("role", "button");
+    add.tabIndex = 0;
+    add.title = "New board";
+    add.setAttribute("aria-label", "New board");
+    add.innerHTML = '<div class="board-tab-face"><span class="board-tab-initial">+</span></div>';
+    add.onclick = createBoard;
+    add.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); createBoard(); } };
+    list.appendChild(add);
+
+    boardTabs.replaceChildren(list);
+}
 async function switchBoard(id) {
     localStorage.setItem(ACTIVE_BOARD_KEY, id);
     activeBoardId = id;
@@ -144,5 +168,4 @@ async function initBoards() {
     await switchBoard(initial.id);
 }
 
-addBoardButton.addEventListener("click", createBoard);
 window.addEventListener("load", initBoards);
