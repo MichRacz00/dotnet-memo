@@ -143,7 +143,16 @@ public class BoardTests : IClassFixture<TestAppFactory>
         Assert.Equal((200, 160), (memos["s1"].X, memos["s1"].Y));
         Assert.Equal((235, 188), (memos["s2"].X, memos["s2"].Y));
         Assert.Equal((270, 216), (memos["s3"].X, memos["s3"].Y));
-        Assert.Equal((200, 160), (memos["b1"].X, memos["b1"].Y));
+        Assert.Equal((620, 64), (memos["b1"].X, memos["b1"].Y));
+
+        await CreateTyped(client, main.Id!, "BigSheet", "b2");
+        await client.PostAsJsonAsync($"/boards/{main.Id}/cleanup", new { width = 1000, height = 800 });
+        memos = (await client.GetFromJsonAsync<List<Memo>>($"/memo/all?boardId={main.Id}", Database.JsonOptions))!.ToDictionary(m => m.Title!);
+        Assert.Equal((635, 100), (memos["b2"].X, memos["b2"].Y));
+
+        await client.PostAsJsonAsync($"/boards/{main.Id}/cleanup", new { width = 500, height = 800 });
+        memos = (await client.GetFromJsonAsync<List<Memo>>($"/memo/all?boardId={main.Id}", Database.JsonOptions))!.ToDictionary(m => m.Title!);
+        Assert.Equal(148, memos["b1"].X); // capped so the 352px sheet stays on screen
 
         var o1 = Assert.Single((await client.GetFromJsonAsync<List<Memo>>($"/memo/all?boardId={other.Id}", Database.JsonOptions))!);
         Assert.Equal((1, 1), (o1.X, o1.Y));

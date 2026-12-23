@@ -7,10 +7,21 @@ public record CleanupRequest(int Width, int Height);
 
 public static class BoardEndpoints
 {
-    /// <summary>First note of each type sits at this fraction of the viewport width/height.</summary>
-    public const double CleanupStart = 0.20;
-    /// <summary>Each following note of the same type is offset by this fraction of the viewport, right and down.</summary>
-    public const double CleanupStep = 0.035;
+    /// <summary>Where a type's cascade starts and how far each following note moves, as fractions of the viewport.</summary>
+    public record Cascade(double StartX, double StartY, double StepX, double StepY);
+
+    /// <summary>Sticky notes: start at 20% / 20% of the viewport, +3.5% right and down per note.</summary>
+    public static readonly Cascade StickyCascade = new(0.20, 0.20, 0.035, 0.035);
+
+    /// <summary>
+    /// Big sheets (the "Notepad" button): a tight, steep cascade at the upper right: start at 62% / 8%,
+    /// +1.5% right and +4.5% down per sheet. The sheet's left edge is also capped so a 352px sheet (350px + border) stays on screen.
+    /// </summary>
+    public static readonly Cascade SheetCascade = new(0.62, 0.08, 0.015, 0.045);
+
+    public const int SheetWidthPx = 352;
+
+    public static Cascade CascadeFor(MemoType? type) => type == MemoType.BigSheet ? SheetCascade : StickyCascade;
     public const int MaxViewportSize = 20000;
 
     /// <summary>
@@ -110,10 +121,13 @@ public static class BoardEndpoints
             foreach (var byType in memos.GroupBy(m => m.Type))
             {
                 var n = 0;
+                var spec = CascadeFor(byType.Key);
                 foreach (var memo in byType)
                 {
-                    memo.X = (int)Math.Round(request.Width * (CleanupStart + CleanupStep * n));
-                    memo.Y = (int)Math.Round(request.Height * (CleanupStart + CleanupStep * n));
+                    var x = (int)Math.Round(request.Width * (spec.StartX + spec.StepX * n));
+                    if (memo.Type == MemoType.BigSheet) x = Math.Max(0, Math.Min(x, request.Width - SheetWidthPx));
+                    memo.X = x;
+                    memo.Y = (int)Math.Round(request.Height * (spec.StartY + spec.StepY * n));
                     await repo.ReplaceAsync(memo, userId);
                     n++;
                 }
