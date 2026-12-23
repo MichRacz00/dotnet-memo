@@ -19,7 +19,7 @@ A sticky-note memo board: sign in, pin notes on a whiteboard, drag them around a
 
 - **Login** with Microsoft Entra ID (work, school or personal accounts).
 - **Notes**: create a *Sticky Note* or a larger *Notepad* with a title and content, and drag them anywhere on the board. Positions are saved per user.
-- **Multiple boards**: a side rail lists your boards; create, rename, delete (with confirmation; deletes the board's notes) and switch between them. At least one board always exists, and the last board you used is remembered. Notes created before boards existed are moved to an automatically created default board. API: `GET/POST /boards`, `PATCH/DELETE /boards/{id}`, `GET /memo/all?boardId=`.
+- **Multiple boards**: a side rail lists your boards; create, rename, delete (with confirmation; deletes the board's notes) and switch between them. At least one board always exists, and the last board you used is remembered. Notes created before boards existed are moved to an automatically created default board. API: `GET/POST /boards`, `PATCH/DELETE /boards/{id}`, `POST /boards/{id}/cleanup`, `GET /memo/all?boardId=`.
 - **Recycle bin delete**: drag a note onto the recycle bin (bottom-left) and release. The note crumples into a paper ball while it is over the bin.
 - **Whiteboard background**: every page uses a semi-erased whiteboard image by default; use *Change Background* to upload your own image (up to 10 MB by default), which replaces it on the dashboard.
 
@@ -102,4 +102,4 @@ The UI follows a whiteboard-office design language (tokens, components, how to a
 ## Third-party notices
 
 See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-- **Clean up notes**: the button in the top right stacks the active board's notes in a cascade starting at 20% of the screen, each following note 3.5% further right and down, the first note on top; positions are saved.
+- **Clean up notes**: the button in the top right cascades the active board's notes, separately for sticky notes and big sheets: the first note of each type goes to 20% of the screen width/height, each following one 3.5% further right and down, first on top. The server computes and saves the coordinates (`POST /boards/{id}/cleanup` with `{ "width", "height" }` = viewport in pixels, 1..20000; 204, 404 for unknown/foreign boards; order per type = order of `GET /memo/all`), then the page reloads the notes from `GET /memo/all?boardId=`.

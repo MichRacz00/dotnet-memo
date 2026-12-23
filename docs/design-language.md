@@ -129,7 +129,7 @@ Fixed bottom-left drop target. States: `.active` (note hovering, glow) and `.ful
 
 ### Clean up notes
 
-The plain `.btn` first in the fixed top-right `.chrome-corner` cascades the active board's notes (`cleanUpNotes` in `dashboard/sticky-notes.js`): the first note in DOM/creation order lands at 20% x / 20% y of the viewport, each next one 3.5% further right and down. Stacking uses the `--stack` custom property (`.note { z-index: var(--stack, auto) }`, first note highest); `.note.dragging` still wins while dragging. `.note.tidying` adds left/top transitions for the glide, and the new coordinates are saved with one `PATCH /memo/coordinates` per note (failures are logged).
+The plain `.btn` first in the fixed top-right `.chrome-corner` cascades the active board's notes (`cleanUpNotes` in `dashboard/sticky-notes.js`). The server computes the coordinates (`POST /boards/{id}/cleanup`, viewport size in the body); the page then reloads the notes with `GET /memo/all?boardId=`. Sticky notes and big sheets form separate cascades: the first of each type is at 20% x / 20% y of the viewport, each next one 3.5% further right and down. Stacking uses the `--stack` custom property (`.note { z-index: var(--stack, auto) }`, first of a type highest, stickies above sheets, capped below the bin); `.note.dragging` still wins while dragging. `.note.tidying` adds left/top transitions so notes glide to their new place.
 
 ### Side rail (boards)
 
