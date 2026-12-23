@@ -16,10 +16,6 @@ async function loadBoardNotes(boardId) {
     memos.forEach(memo => createStickyNote(memo));
 }
 
-// Notes use page coordinates and may go partly off the screen edges or under the fixed rail (which is on top);
-// only the dragging pointer is blocked at the rail's right edge.
-const sideRail = document.getElementById("sideRail");
-
 // Function to create and display a sticky note
 function createStickyNote(noteData) {
     const noteDiv = document.createElement("div");
@@ -84,11 +80,7 @@ function makeNoteDraggable(noteDiv, noteData) {
 
         noteDiv.onpointermove = function(e) {
             overBin = isOverBin(e.clientX, e.clientY);
-            // The pointer driving the note stops at the rail's edge (like a screen edge) while the note keeps its grab
-            // offset, so it can slide partly under the rail and follows again without lag when the mouse comes back.
-            // Over the bin the note shrinks into a ball centred on the cursor, so it follows the raw pointer.
-            const pointerX = overBin ? e.clientX : Math.max(e.clientX, Math.ceil(sideRail.getBoundingClientRect().right));
-            noteDiv.style.left = e.pageX + (pointerX - e.clientX) - shiftX + "px";
+            noteDiv.style.left = e.pageX - shiftX + "px";
             noteDiv.style.top = e.pageY - shiftY + "px";
             noteDiv.classList.toggle("crumbling", overBin);
             recycleBin.classList.toggle("active", overBin);
