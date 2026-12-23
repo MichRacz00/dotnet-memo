@@ -54,3 +54,17 @@
     opacity: 0;
     transition: transform 0.25s ease-in, opacity 0.25s ease-in;
 }
+
+/* Stand-in for the hidden real cursor while a dragged note holds the pointer lock (dashboard/sticky-notes.js) */
+.drag-cursor {
+    position: fixed;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .6);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .4);
+    pointer-events: none;
+    z-index: var(--z-toast);
+}
