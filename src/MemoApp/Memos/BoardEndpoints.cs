@@ -26,20 +26,21 @@ public static class BoardEndpoints
     public const int MaxViewportSize = 20000;
 
     /// <summary>
-    /// Returns the user's boards (oldest first). Lazily creates the default board for new users and moves
-    /// memos that predate boards (no BoardId) onto the oldest board, so no existing data is lost.
+    /// Returns the user's boards (oldest first). Lazily creates the default board ("Default", id board-default) when
+    /// the user has none, or has boards but lost/never had the default one, and moves memos that predate boards
+    /// (no BoardId) onto the oldest board, so no existing data is lost.
     /// </summary>
     public static async Task<List<Board>> EnsureBoardsAsync(IMemoRepository repo, string userId)
     {
         var boards = await repo.GetBoardsAsync(userId);
-        if (boards.Count == 0)
+        if (boards.All(b => b.Id != Board.DefaultId))
         {
             await repo.CreateBoardAsync(new Board
             {
                 Id = Board.DefaultId,
                 UserId = userId,
                 Name = Board.DefaultName,
-                CreatedAt = DateTimeOffset.UtcNow
+                CreatedAt = boards.Count == 0 ? DateTimeOffset.UtcNow : boards.Min(b => b.CreatedAt).AddSeconds(-1)
             });
             boards = await repo.GetBoardsAsync(userId);
         }
