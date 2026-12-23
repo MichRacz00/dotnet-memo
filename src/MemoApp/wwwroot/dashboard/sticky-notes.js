@@ -38,8 +38,33 @@ function createStickyNote(noteData) {
 
     document.body.appendChild(noteDiv);
 
+    noteDiv.noteData = noteData;
     makeNoteDraggable(noteDiv, noteData);
 }
+
+// Cascade all notes of the active board: the first note (DOM/creation order) goes to 20% / 20% of the viewport and
+// is on top; each following note sits 3.5% further right and down and one layer lower. Positions are saved.
+const CLEANUP_START = 0.2;
+const CLEANUP_STEP = 0.035;
+
+async function cleanUpNotes() {
+    const notes = [...document.querySelectorAll(".note")].filter(n => n.noteData);
+    notes.forEach((noteDiv, i) => {
+        noteDiv.classList.add("tidying");
+        noteDiv.style.setProperty("--stack", Math.max(1, Math.min(notes.length - i, 800)));
+        noteDiv.style.left = Math.round(window.scrollX + window.innerWidth * (CLEANUP_START + CLEANUP_STEP * i)) + "px";
+        noteDiv.style.top = Math.round(window.scrollY + window.innerHeight * (CLEANUP_START + CLEANUP_STEP * i)) + "px";
+        noteDiv.noteData.x = parseInt(noteDiv.style.left);
+        noteDiv.noteData.y = parseInt(noteDiv.style.top);
+    });
+    setTimeout(() => notes.forEach(n => n.classList.remove("tidying")), 600);
+
+    const results = await Promise.allSettled(notes.map(n => updateCoordinates(n.noteData)));
+    const failed = results.filter(r => r.status === "rejected").length;
+    if (failed) console.error(`Failed to save the position of ${failed} note(s)`);
+}
+
+document.getElementById("cleanUpNotes").addEventListener("click", cleanUpNotes);
 
 const recycleBin = document.getElementById("recycleBin");
 
