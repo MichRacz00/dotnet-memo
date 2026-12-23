@@ -2,8 +2,17 @@ using System.Security.Claims;
 
 namespace MemoApp.Memos;
 
+/// <summary>Viewport size (pixels) the client wants the cascade laid out for.</summary>
+public record CleanupRequest(int Width, int Height);
+
 public static class BoardEndpoints
 {
+    /// <summary>First note of each type sits at this fraction of the viewport width/height.</summary>
+    public const double CleanupStart = 0.20;
+    /// <summary>Each following note of the same type is offset by this fraction of the viewport, right and down.</summary>
+    public const double CleanupStep = 0.035;
+    public const int MaxViewportSize = 20000;
+
     /// <summary>
     /// Returns the user's boards (oldest first). Lazily creates the default board for new users and moves
     /// memos that predate boards (no BoardId) onto the oldest board, so no existing data is lost.
@@ -83,6 +92,32 @@ public static class BoardEndpoints
                 await repo.DeleteAsync(memo.Id!, userId);
             }
             await repo.DeleteBoardAsync(id, userId);
+            return Results.NoContent();
+        });
+
+        // Cascades the board's memos, one cascade per type. Order within a type is the order of GET /memo/all
+        // (repository order), so the first note of each type ends up at the origin and, client-side, on top.
+        group.MapPost("/{id}/cleanup", async (string id, CleanupRequest request, ClaimsPrincipal user, IMemoRepository repo) =>
+        {
+            var userId = Utilities.GetUserId(user)!;
+            if (request.Width is < 1 or > MaxViewportSize || request.Height is < 1 or > MaxViewportSize)
+                return Results.BadRequest($"Width and height must be between 1 and {MaxViewportSize}");
+
+            var boards = await EnsureBoardsAsync(repo, userId);
+            if (boards.All(b => b.Id != id)) return Results.NotFound();
+
+            var memos = (await repo.GetAllAsync(userId)).Where(m => m.BoardId == id).ToList();
+            foreach (var byType in memos.GroupBy(m => m.Type))
+            {
+                var n = 0;
+                foreach (var memo in byType)
+                {
+                    memo.X = (int)Math.Round(request.Width * (CleanupStart + CleanupStep * n));
+                    memo.Y = (int)Math.Round(request.Height * (CleanupStart + CleanupStep * n));
+                    await repo.ReplaceAsync(memo, userId);
+                    n++;
+                }
+            }
             return Results.NoContent();
         });
     }

@@ -118,4 +118,53 @@ public class BoardTests : IClassFixture<TestAppFactory>
         Assert.Equal(HttpStatusCode.BadRequest, (await CreatePostRaw(bob, board.Id!)).StatusCode);
         Assert.Contains(await GetBoards(alice) ?? [], b => b.Id == board.Id);
     }
+
+    private static async Task<Memo> CreateTyped(HttpClient c, string boardId, string type, string title) =>
+        (await (await c.PostAsJsonAsync("/memo/", new { title, type, boardId, x = 1, y = 1 }))
+            .Content.ReadFromJsonAsync<Memo>(Database.JsonOptions))!;
+
+    [Fact]
+    public async Task Cleanup_CascadesPerType_AndOnlyTouchesThatBoard()
+    {
+        var client = _factory.CreateUserClient("u-clean");
+        var main = (await GetBoards(client))![0];
+        var other = await CreateBoard(client, "Other");
+        await CreateTyped(client, main.Id!, "StickyNote", "s1");
+        await CreateTyped(client, main.Id!, "BigSheet", "b1");
+        await CreateTyped(client, main.Id!, "StickyNote", "s2");
+        await CreateTyped(client, main.Id!, "StickyNote", "s3");
+        await CreateTyped(client, other.Id!, "StickyNote", "o1");
+
+        var response = await client.PostAsJsonAsync($"/boards/{main.Id}/cleanup", new { width = 1000, height = 800 });
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+
+        var memos = (await client.GetFromJsonAsync<List<Memo>>($"/memo/all?boardId={main.Id}", Database.JsonOptions))!
+            .ToDictionary(m => m.Title!);
+        Assert.Equal((200, 160), (memos["s1"].X, memos["s1"].Y));
+        Assert.Equal((235, 188), (memos["s2"].X, memos["s2"].Y));
+        Assert.Equal((270, 216), (memos["s3"].X, memos["s3"].Y));
+        Assert.Equal((200, 160), (memos["b1"].X, memos["b1"].Y));
+
+        var o1 = Assert.Single((await client.GetFromJsonAsync<List<Memo>>($"/memo/all?boardId={other.Id}", Database.JsonOptions))!);
+        Assert.Equal((1, 1), (o1.X, o1.Y));
+    }
+
+    [Fact]
+    public async Task Cleanup_Validates_RequiresAuth_AndHidesForeignBoards()
+    {
+        var alice = _factory.CreateUserClient("u-clean-a");
+        var bob = _factory.CreateUserClient("u-clean-b");
+        await GetBoards(alice);
+        var board = await CreateBoard(alice, "Private");
+        var memo = await CreateTyped(alice, board.Id!, "StickyNote", "mine");
+
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await _factory.CreateClient().PostAsJsonAsync($"/boards/{board.Id}/cleanup", new { width = 10, height = 10 })).StatusCode);
+        foreach (var body in new[] { new { width = 0, height = 10 }, new { width = 10, height = -1 }, new { width = 20001, height = 10 } })
+            Assert.Equal(HttpStatusCode.BadRequest, (await alice.PostAsJsonAsync($"/boards/{board.Id}/cleanup", body)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await alice.PostAsJsonAsync("/boards/board-nope/cleanup", new { width = 10, height = 10 })).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await bob.PostAsJsonAsync($"/boards/{board.Id}/cleanup", new { width = 1000, height = 800 })).StatusCode);
+        Assert.Equal(1, _factory.Memos.Items[(memo.Id!, "u-clean-a")].X);
+    }
 }

@@ -42,28 +42,51 @@ function createStickyNote(noteData) {
     makeNoteDraggable(noteDiv, noteData);
 }
 
-// Cascade all notes of the active board: the first note (DOM/creation order) goes to 20% / 20% of the viewport and
-// is on top; each following note sits 3.5% further right and down and one layer lower. Positions are saved.
-const CLEANUP_START = 0.2;
-const CLEANUP_STEP = 0.035;
-
+// Ask the server to cascade the active board's notes (one cascade per type, coordinates computed server-side from the
+// viewport size), then reload them with GET /memo/all. The first note of each type is on top of its cascade and
+// sticky notes sit above big sheets; --stack stays below the recycle bin's z-index.
 async function cleanUpNotes() {
-    const notes = [...document.querySelectorAll(".note")].filter(n => n.noteData);
-    notes.forEach((noteDiv, i) => {
-        noteDiv.classList.add("tidying");
-        noteDiv.style.setProperty("--stack", Math.max(1, Math.min(notes.length - i, 800)));
-        noteDiv.style.left = Math.round(window.scrollX + window.innerWidth * (CLEANUP_START + CLEANUP_STEP * i)) + "px";
-        noteDiv.style.top = Math.round(window.scrollY + window.innerHeight * (CLEANUP_START + CLEANUP_STEP * i)) + "px";
-        noteDiv.noteData.x = parseInt(noteDiv.style.left);
-        noteDiv.noteData.y = parseInt(noteDiv.style.top);
+    if (!activeBoardId) return;
+    const boardId = activeBoardId;
+    const response = await fetch(`/boards/${encodeURIComponent(boardId)}/cleanup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ width: window.innerWidth, height: window.innerHeight })
     });
-    setTimeout(() => notes.forEach(n => n.classList.remove("tidying")), 600);
+    if (!response.ok) {
+        console.error(`Failed to clean up notes (${response.status})`);
+        return;
+    }
 
-    const results = await Promise.allSettled(notes.map(n => updateCoordinates(n.noteData)));
-    const failed = results.filter(r => r.status === "rejected").length;
-    if (failed) console.error(`Failed to save the position of ${failed} note(s)`);
+    const old = new Map([...document.querySelectorAll(".note")].filter(n => n.noteData).map(n => [n.noteData.id, n]));
+    const reloaded = await fetch(`/memo/all?boardId=${encodeURIComponent(boardId)}`);
+    if (!reloaded.ok || boardId !== activeBoardId) return;
+    const memos = await reloaded.json();
+    if (boardId !== activeBoardId) return;
+
+    // Move existing elements (so the CSS transition animates) and add any that are new
+    const sheets = memos.filter(m => m.type === "BigSheet");
+    const stickies = memos.filter(m => m.type !== "BigSheet");
+    const stack = new Map();
+    [[sheets, 0], [stickies, sheets.length]].forEach(([list, base]) =>
+        list.forEach((m, i) => stack.set(m.id, Math.max(1, Math.min(base + list.length - i, 800)))));
+
+    memos.forEach(memo => {
+        let noteDiv = old.get(memo.id);
+        if (!noteDiv) {
+            createStickyNote(memo);
+            noteDiv = [...document.querySelectorAll(".note")].pop();
+        }
+        old.delete(memo.id);
+        Object.assign(noteDiv.noteData, memo);
+        noteDiv.classList.add("tidying");
+        noteDiv.style.setProperty("--stack", stack.get(memo.id));
+        noteDiv.style.left = memo.x + "px";
+        noteDiv.style.top = memo.y + "px";
+        setTimeout(() => noteDiv.classList.remove("tidying"), 600);
+    });
+    old.forEach(n => n.remove());
 }
-
 document.getElementById("cleanUpNotes").addEventListener("click", cleanUpNotes);
 
 const recycleBin = document.getElementById("recycleBin");
