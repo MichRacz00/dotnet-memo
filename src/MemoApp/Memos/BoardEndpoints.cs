@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using MemoApp.Ui;
 
 namespace MemoApp.Memos;
 
@@ -91,7 +92,7 @@ public static class BoardEndpoints
             return Results.Ok(await repo.ReplaceBoardAsync(board, userId));
         });
 
-        group.MapDelete("/{id}", async (string id, ClaimsPrincipal user, IMemoRepository repo) =>
+        group.MapDelete("/{id}", async (string id, ClaimsPrincipal user, IMemoRepository repo, IBackgroundStore backgrounds) =>
         {
             var userId = Utilities.GetUserId(user)!;
             var boards = await EnsureBoardsAsync(repo, userId);
@@ -104,6 +105,7 @@ public static class BoardEndpoints
                 await repo.DeleteAsync(memo.Id!, userId);
             }
             await repo.DeleteBoardAsync(id, userId);
+            await backgrounds.DeleteAsync(UiEndpoints.BackgroundBlobName(userId, id));
             return Results.NoContent();
         });
 

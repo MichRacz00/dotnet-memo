@@ -190,4 +190,56 @@ public class BoardTests : IClassFixture<TestAppFactory>
         Assert.Equal(HttpStatusCode.NotFound, (await bob.PostAsJsonAsync($"/boards/{board.Id}/cleanup", new { width = 1000, height = 800 })).StatusCode);
         Assert.Equal(1, _factory.Memos.Items[(memo.Id!, "u-clean-a")].X);
     }
+
+    private static Task<HttpResponseMessage> UploadBackground(HttpClient c, string? boardId)
+    {
+        var form = new MultipartFormDataContent { { new ByteArrayContent([1, 2, 3]), "image", "bg.png" } };
+        return c.PostAsync(boardId is null ? "/ui/background" : $"/ui/background?boardId={boardId}", form);
+    }
+
+    [Fact]
+    public async Task Background_IsPerBoard_NewBoardsStartWithDefaultLook()
+    {
+        var client = _factory.CreateUserClient("u-bg");
+        await GetBoards(client);
+        var other = await CreateBoard(client, "Other");
+
+        Assert.Equal(HttpStatusCode.OK, (await UploadBackground(client, null)).StatusCode);
+        Assert.True(_factory.Backgrounds.Blobs.ContainsKey("u-bg"));
+
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/ui/background?boardId={Board.DefaultId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.GetAsync($"/ui/background?boardId={other.Id}")).StatusCode);
+
+        await UploadBackground(client, other.Id);
+        Assert.True(_factory.Backgrounds.Blobs.ContainsKey($"u-bg/{other.Id}"));
+        Assert.Contains($"u-bg/{other.Id}", await (await client.GetAsync($"/ui/background?boardId={other.Id}")).Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Background_ForeignOrUnknownBoard_Is404()
+    {
+        var owner = _factory.CreateUserClient("u-bg-owner");
+        await GetBoards(owner);
+        var board = await CreateBoard(owner, "Mine");
+        var intruder = _factory.CreateUserClient("u-bg-intruder");
+
+        Assert.Equal(HttpStatusCode.NotFound, (await UploadBackground(intruder, board.Id)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await intruder.GetAsync($"/ui/background?boardId={board.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await UploadBackground(owner, "board-nope")).StatusCode);
+        Assert.False(_factory.Backgrounds.Blobs.ContainsKey($"u-bg-intruder/{board.Id}"));
+    }
+
+    [Fact]
+    public async Task DeletingBoard_RemovesItsBackground()
+    {
+        var client = _factory.CreateUserClient("u-bg-del");
+        await GetBoards(client);
+        var board = await CreateBoard(client, "Temp");
+        await UploadBackground(client, board.Id);
+        await UploadBackground(client, null);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/boards/{board.Id}")).StatusCode);
+        Assert.False(_factory.Backgrounds.Blobs.ContainsKey($"u-bg-del/{board.Id}"));
+        Assert.True(_factory.Backgrounds.Blobs.ContainsKey("u-bg-del"));
+    }
 }

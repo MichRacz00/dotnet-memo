@@ -114,6 +114,7 @@ async function switchBoard(id) {
     localStorage.setItem(ACTIVE_BOARD_KEY, id);
     activeBoardId = id;
     renderBoards();
+    applyBoardBackground(id);
     await loadBoardNotes(id);
 }
 

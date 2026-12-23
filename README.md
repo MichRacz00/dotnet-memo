@@ -21,7 +21,7 @@ A sticky-note memo board: sign in, pin notes on a whiteboard, drag them around a
 - **Notes**: create a *Sticky Note* or a larger *Notepad* with a title and content, and drag them anywhere on the board. Positions are saved per user.
 - **Multiple boards**: notebook-style tabs on the left edge switch between your boards (each tab shows the first letter of the board name; the title is in its tooltip; double-click the selected tab to rename). The "+" tab at the bottom creates a board and the selected non-default tab has a delete button (with confirmation; deletes the board's notes). The default board cannot be deleted (409). and the last board you used is remembered. Notes created before boards existed are moved to an automatically created default board. API: `GET/POST /boards`, `PATCH/DELETE /boards/{id}`, `POST /boards/{id}/cleanup`, `GET /memo/all?boardId=`.
 - **Recycle bin delete**: drag a note onto the recycle bin (bottom-left) and release. The note crumples into a paper ball while it is over the bin.
-- **Whiteboard background**: every page uses a semi-erased whiteboard image by default; use *Change Background* to upload your own image (up to 10 MB by default), which replaces it on the dashboard.
+- **Whiteboard background**: every page uses a semi-erased whiteboard image by default; use *Change Background* to upload your own image (up to 10 MB by default), which replaces it on the current board only. Backgrounds are per board (`?boardId=` on `/ui/background`, default board when omitted): new boards start with the default look, the default board keeps your earlier upload, and deleting a board removes its background.
 
 ## Tech stack
 

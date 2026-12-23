@@ -80,6 +80,12 @@ public class FakeBackgroundStore : IBackgroundStore
         return $"https://storage.test/backgrounds/{blobName}";
     }
 
+    public Task DeleteAsync(string blobName)
+    {
+        Blobs.Remove(blobName);
+        return Task.CompletedTask;
+    }
+
     public Task<string?> GetReadUrlAsync(string blobName) =>
         Task.FromResult(Blobs.ContainsKey(blobName) ? $"https://storage.test/backgrounds/{blobName}?sas" : null);
 }
